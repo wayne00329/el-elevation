@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>EL 推進井高程表（即時同步版）</title>
-<meta name="description" content="推進井、到達井高程即時同步版：公開唯讀，關鍵字搜尋井號與段別，管理員登入後可編輯，含推管長度、管徑、套管頂 EL、管底 EL、深度與偏差，剖面圖標示所有數據。">
+<meta name="description" content="推進井、到達井高程即時同步版：公開唯讀，關鍵字搜尋井號與段別，管理員登入後可在網頁試算表直接紀錄，含推管長度、管徑、套管頂 EL、管底 EL、深度與偏差，剖面圖標示所有數據。">
 <style>
 :root{
   --bg:#eef2f4; --surface:#ffffff; --surface2:#f4f7f8; --ink:#14232b; --muted:#5b6f79;
@@ -183,6 +183,40 @@ body.admin .well-actions{display:flex}
 .btn:disabled{opacity:.55;cursor:default;transform:none}
 .toast{margin-top:10px;font-size:14px;color:var(--good);font-weight:600;min-height:1.4em}
 .toast.err{color:var(--warn)}
+
+/* 試算表直接紀錄 */
+.sheet-panel{padding:18px 14px}
+.sheet-panel h2 .num{color:var(--teal)}
+.sheet-head,.sheet-row{display:grid;gap:6px;align-items:end;
+  grid-template-columns:1.3fr .72fr .72fr .82fr .82fr .88fr .95fr .88fr .95fr .78fr 96px}
+.sheet-head{font-size:12px;color:var(--muted);font-weight:700;padding:0 2px 6px;line-height:1.3}
+.sheet-row{border-top:1px solid var(--line);padding:8px 2px}
+.sheet-cell label{display:none}
+.sheet-cell input,.sheet-cell select{width:100%;min-height:40px;padding:7px 6px;border-radius:8px;
+  border:1px solid var(--line);background:var(--surface2);font-size:14px;outline:none}
+.sheet-cell input:focus,.sheet-cell select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+.sheet-row.dirty .sheet-cell input,.sheet-row.dirty .sheet-cell select{border-color:var(--orange)}
+.sheet-cell .val,.sheet-cell .auto{display:flex;align-items:center;min-height:40px;padding:7px 6px;
+  font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.sheet-cell .auto{background:var(--teal-soft);border-radius:8px;font-weight:700}
+.sheet-cell .auto.dev-cell{background:var(--orange-soft)}
+.sheet-actions{display:flex;gap:4px}
+.sheet-actions button{flex:1;min-height:40px;padding:6px 2px;border-radius:8px;border:1px solid var(--line);
+  background:var(--surface2);font-weight:700;font-size:13.5px}
+.sheet-actions button.save:not(:disabled){background:var(--teal);border-color:var(--teal);color:#fff}
+@media (prefers-color-scheme:dark){.sheet-actions button.save:not(:disabled){color:#06222a}}
+.sheet-actions button:disabled{opacity:.45;cursor:default}
+.sheet-actions button.danger{color:var(--warn)}
+.sheet-actions button.danger.confirm{background:var(--warn);border-color:var(--warn);color:#fff}
+.sheet-empty{padding:18px 8px;color:var(--muted);text-align:center;font-size:14.5px}
+@media(max-width:700px){
+  .sheet-head{display:none}
+  .sheet-row{grid-template-columns:1fr 1fr;gap:10px;padding:14px 2px}
+  .sheet-cell label{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .sheet-cell.wide,.sheet-actions{grid-column:span 2}
+  .sheet-cell input,.sheet-cell select{font-size:16px;padding:8px 10px}
+  .sheet-actions button{min-height:44px;font-size:15px}
+}
 footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;line-height:1.7}
 </style>
 </head>
@@ -206,7 +240,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
     <div>
       <h2>即時同步，管理員可編輯</h2>
       <p>資料存在 Google 試算表，<strong>每次打開都會自動抓最新版</strong>。一般訪客只能看；
-      管理員在下方登入後，可以直接在這頁新增、修改、刪除，存檔後其他人重新整理就看到新資料。</p>
+      管理員登入後，可以直接在這頁的試算表裡改格子紀錄（包含推管長度與管徑），存檔寫回試算表，其他人重新整理就看到新資料。</p>
       <div class="refresh">
         <button class="btn" id="refreshBtn" type="button">重新載入最新資料</button>
         <span class="msg" id="refreshMsg" role="status" aria-live="polite"></span>
@@ -239,6 +273,18 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
   <main id="segments"></main>
   <div class="empty" id="empty">目前沒有可顯示的段別資料。</div>
 
+  <section class="panel sheet-panel" id="sheetPanel" aria-label="試算表直接紀錄">
+    <h2>試算表直接紀錄 <span class="num" id="sheetSegName"></span></h2>
+    <p class="hint">目前段別的資料表。管理員登入後直接改格子、按該列「儲存」，就會寫回 Google 試算表並同步給所有人；實際管底 EL 與偏差會自動計算。推管長度與管徑存在試算表的「推管長度m」「管徑mm」欄位，改任一列整段一起更新，段別欄位保持純段別。</p>
+    <div class="actions" style="margin:0 0 12px">
+      <button class="btn primary hidden" id="addRowBtn" type="button">＋ 新增一列</button>
+      <button class="btn hidden" id="discardSheetBtn" type="button">捨棄未儲存修改</button>
+      <button class="btn" id="sheetLoginBtn" type="button">管理員登入後直接編輯</button>
+    </div>
+    <div id="sheetGrid"></div>
+    <div class="toast" id="sheetMsg" role="status" aria-live="polite"></div>
+  </section>
+
   <section class="panel" id="adminPanel" aria-label="管理員編輯">
     <h2>管理員編輯</h2>
 
@@ -269,6 +315,10 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
             <input id="fDesign" class="num" type="number" step="0.001" inputmode="decimal" placeholder="-0.650"></div>
           <div class="field"><label for="fDepth">實際深度（m）</label>
             <input id="fDepth" class="num" type="number" step="0.001" inputmode="decimal" placeholder="4.320"></div>
+          <div class="field"><label for="fLength">推管長度（m）</label>
+            <input id="fLength" class="num" type="number" step="0.1" min="0" inputmode="decimal" placeholder="53.5"></div>
+          <div class="field"><label for="fDiameter">管徑（mm）</label>
+            <input id="fDiameter" class="num" type="number" step="1" min="0" inputmode="decimal" placeholder="300"></div>
         </div>
         <div class="actions">
           <button class="btn primary" id="saveBtn" type="submit">新增</button>
@@ -277,7 +327,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
           <button class="btn" id="logoutBtn" type="button">登出</button>
         </div>
       </form>
-      <p class="hint" style="margin:12px 0 0">要修改或刪除既有的井，點該口井卡片上的「編輯」或「刪除」。存檔會直接寫回 Google 試算表。推管長度與管徑依段別固定顯示（AE509~AE510：53.5 m／Ø300 mm、AE509~AE508：55 m／Ø300 mm、AE507~AE508：54.5 m／Ø300 mm），不在試算表欄位內。</p>
+      <p class="hint" style="margin:12px 0 0">要修改或刪除既有的井，也可以點該口井卡片上的「編輯」或「刪除」，或直接在上方試算表改格子。存檔會直接寫回 Google 試算表；推管長度與管徑會存進試算表的「推管長度m」「管徑mm」欄位，在試算表紀錄區或這裡改都可以，改一處整段同步。</p>
     </div>
 
     <div class="toast" id="adminMsg" role="status" aria-live="polite"></div>
@@ -319,12 +369,12 @@ var API_URL = "https://script.google.com/macros/s/AKfycbxNfN6irFLuY3QMk010n3XMUW
 
 /* 連不上雲端時先顯示的快照（2026-12-12 版），連上後會被即時資料取代 */
 var FALLBACK_ROWS = [
-  { row:2, segment:"AE509~AE510", type:"推進井", well:"AE509", casingTop:3.661, designBottom:-0.650, actualDepth:4.320 },
-  { row:3, segment:"AE509~AE510", type:"到達井", well:"AE510", casingTop:3.925, designBottom:-0.380, actualDepth:4.320 },
-  { row:4, segment:"AE507~AE508", type:"推進井", well:"AE507", casingTop:3.868, designBottom:-1.200, actualDepth:5.070 },
-  { row:5, segment:"AE507~AE508", type:"到達井", well:"AE508", casingTop:3.605, designBottom:-0.930, actualDepth:4.530 },
-  { row:6, segment:"AE509~AE508", type:"推進井", well:"AE509", casingTop:3.648, designBottom:-0.650, actualDepth:4.305 },
-  { row:7, segment:"AE509~AE508", type:"到達井", well:"AE508", casingTop:3.570, designBottom:-0.930, actualDepth:4.495 }
+  { row:2, segment:"AE509~AE510", type:"推進井", well:"AE509", casingTop:3.661, designBottom:-0.650, actualDepth:4.320, pipeLength:53.5, pipeDiameter:300 },
+  { row:3, segment:"AE509~AE510", type:"到達井", well:"AE510", casingTop:3.925, designBottom:-0.380, actualDepth:4.320, pipeLength:53.5, pipeDiameter:300 },
+  { row:4, segment:"AE507~AE508", type:"推進井", well:"AE507", casingTop:3.868, designBottom:-1.200, actualDepth:5.070, pipeLength:54.5, pipeDiameter:300 },
+  { row:5, segment:"AE507~AE508", type:"到達井", well:"AE508", casingTop:3.605, designBottom:-0.930, actualDepth:4.530, pipeLength:54.5, pipeDiameter:300 },
+  { row:6, segment:"AE509~AE508", type:"推進井", well:"AE509", casingTop:3.648, designBottom:-0.650, actualDepth:4.305, pipeLength:55, pipeDiameter:300 },
+  { row:7, segment:"AE509~AE508", type:"到達井", well:"AE508", casingTop:3.570, designBottom:-0.930, actualDepth:4.495, pipeLength:55, pipeDiameter:300 }
 ];
 
 var rowsData = FALLBACK_ROWS.slice();
@@ -349,22 +399,57 @@ function devText(w){ var d=devCm(w); return (d>0?"+":d<0?"−":"±") + Math.abs(
 function segments(){
   var order=[], map={};
   rowsData.forEach(function(r){
-    if(!map[r.segment]){ map[r.segment]={ segment:r.segment, wells:[] }; order.push(map[r.segment]); }
-    map[r.segment].wells.push(toWell(r));
+    var name=cleanSegment(r.segment);
+    if(!map[name]){ map[name]={ segment:name, wells:[], rows:[], pipe:null }; order.push(map[name]); }
+    map[name].wells.push(toWell(r));
+    map[name].rows.push(r);
+  });
+  order.forEach(function(seg){
+    for(var i=0;i<seg.rows.length;i++){
+      var p=pipeFromRow(seg.rows[i], true);
+      if(p){ seg.pipe=p; break; }
+    }
+    if(!seg.pipe) seg.pipe=pipeInfoForSegment(seg.segment);
   });
   return order;
 }
 
-/* 推管長度與管徑：依段別固定（不在 Google 試算表欄位內） */
+/* 推管長度與管徑存在 Google 試算表 J 欄「推管長度m」、K 欄「管徑mm」，
+   API 每列回傳 pipeLength／pipeDiameter，網站優先採用欄位值；段別保持純段別。
+   API 無值時才用下方已知三段值作 fallback 顯示。 */
 var SEGMENT_PIPE_INFO = {
   "AE508|AE509": { length: 55,   diameter: 300 },
   "AE509|AE510": { length: 53.5, diameter: 300 },
   "AE507|AE508": { length: 54.5, diameter: 300 }
 };
+function parseSegment(raw){
+  var s=String(raw == null ? "" : raw).trim();
+  var m=s.match(/^(.*?)[｜|]\s*([\d]+(?:\.[\d]+)?)\s*m\s*[｜|]\s*Ø?\s*([\d]+(?:\.[\d]+)?)\s*mm\s*$/i);
+  if(m) return { name:m[1].trim(), length:Number(m[2]), diameter:Number(m[3]) };
+  return { name:s, length:null, diameter:null };
+}
+function cleanSegment(raw){ return parseSegment(raw).name; }
 function pipeInfoForSegment(segment){
-  var codes = String(segment || "").toUpperCase().match(/[A-Z]+\d+/g);
+  var codes = cleanSegment(segment).toUpperCase().match(/[A-Z]+\d+/g);
   if(!codes || codes.length !== 2) return null;
   return SEGMENT_PIPE_INFO[codes.slice().sort().join("|")] || null;
+}
+function pipeFromRow(r, explicitOnly){
+  var len=Number(r.pipeLength != null ? r.pipeLength : r.length);
+  var dia=Number(r.pipeDiameter != null ? r.pipeDiameter : r.diameter);
+  if(isFinite(len) && isFinite(dia) && len>0 && dia>0) return { length:len, diameter:dia };
+  var parsed=parseSegment(r.segment);
+  if(parsed.length != null && parsed.diameter != null)
+    return { length:parsed.length, diameter:parsed.diameter };
+  return explicitOnly ? null : pipeInfoForSegment(r.segment);
+}
+function validatePipe(segmentName, length, diameter){
+  if((length == null) !== (diameter == null)) return "推管長度和管徑要一起填，或一起留空。";
+  if(length != null && (!isFinite(length) || !isFinite(diameter) || length<=0 || diameter<=0))
+    return "推管長度和管徑要是大於 0 的數字。";
+  if(length == null && pipeInfoForSegment(segmentName))
+    return "此段已有推管長度與管徑，請填寫（要改直接改數字）。";
+  return null;
 }
 function fmtLength(n){ return String(Math.round(n * 10) / 10).replace(/\.0$/, ""); }
 function slopeText(fromEl, toEl, length){
@@ -385,7 +470,7 @@ function launchArrival(wells){
 
 function profileSvg(seg){
   var W = 480, plotBottom = 322;
-  var pipe = pipeInfoForSegment(seg.segment);
+  var pipe = seg.pipe || pipeInfoForSegment(seg.segment);
   var n = seg.wells.length;
   var plotTop = (pipe && pipe.length) ? 92 : 58;
   var vals = [];
@@ -567,7 +652,7 @@ function renderChips(segs){
 
 function renderStats(seg){
   document.getElementById("statSegment").textContent = seg ? seg.segment : "—";
-  var segPipe = seg ? pipeInfoForSegment(seg.segment) : null;
+  var segPipe = seg ? (seg.pipe || pipeInfoForSegment(seg.segment)) : null;
   document.getElementById("statSegmentK").textContent = segPipe
     ? "目前段別 · 推管 " + fmtLength(segPipe.length) + " m · Ø" + segPipe.diameter + " mm"
     : "目前段別";
@@ -607,6 +692,7 @@ function render(){
     emptyEl.textContent="目前沒有可顯示的段別資料。";
     emptyEl.style.display="block";
     renderSearchResults();
+    renderSheet();
     return;
   }
   emptyEl.style.display="none";
@@ -617,8 +703,8 @@ function render(){
     var rb=roleRank[b.role]==null?2:roleRank[b.role];
     return ra-rb;
   });
-  var displaySeg={ segment:selected.segment, wells:wells };
-  var pipe=pipeInfoForSegment(displaySeg.segment);
+  var displaySeg={ segment:selected.segment, wells:wells, pipe:selected.pipe };
+  var pipe=selected.pipe || pipeInfoForSegment(displaySeg.segment);
   var html='<section class="seg"><div class="seg-head"><h2 class="num">'+esc(displaySeg.segment)+'</h2>'
     +'<span class="flow">推進井 → 到達井</span></div>';
   if(pipe){
@@ -642,6 +728,7 @@ function render(){
   html+='<div class="wells">'+wells.map(wellHtml).join("")+'</div></section>';
   document.getElementById("segments").innerHTML=html;
   renderSearchResults();
+  renderSheet();
 }
 
 /* ---------- 關鍵字搜尋 ---------- */
@@ -660,12 +747,12 @@ function searchTokens(){
 }
 function rowMatchesSearch(r,tokens,includeSegment){
   var w=toWell(r);
-  var pipe=pipeInfoForSegment(r.segment);
+  var pipe=pipeFromRow(r);
   var fields=[r.well,r.type,
     w.top.toFixed(3),w.design.toFixed(3),w.depth.toFixed(3),
     (w.top-w.depth).toFixed(3),devCm(w).toFixed(1)];
   if(pipe) fields.push(fmtLength(pipe.length),String(pipe.diameter),"Ø"+pipe.diameter,"推管長度","管徑");
-  if(includeSegment) fields.push(r.segment);
+  if(includeSegment) fields.push(cleanSegment(r.segment));
   var hay=normalizeSearch(fields.join(" "));
   return tokens.every(function(t){ return hay.indexOf(t)!==-1; });
 }
@@ -697,11 +784,11 @@ function renderSearchResults(){
   var html='<div class="search-count">找到 '+matches.length+' 筆，點一筆查看該段'
     +(matches.length>shown.length?'（只顯示前 '+shown.length+' 筆，請再縮小關鍵字）':"")+'</div>';
   html+=shown.map(function(r){
-    var w=toWell(r), d=devCm(w), pipe=pipeInfoForSegment(r.segment);
+    var w=toWell(r), d=devCm(w), pipe=pipeFromRow(r);
     return '<button type="button" class="search-result num" data-search-row="'+r.row+'">'
       +'<span class="code">'+highlightText(r.well)+'</span>'
       +'<span class="role'+(r.type==="到達井"?" arrive":"")+'">'+highlightText(r.type)+'</span>'
-      +'<span class="meta">'+highlightText(r.segment)
+      +'<span class="meta">'+highlightText(cleanSegment(r.segment))
       +(pipe?' · 推管 '+fmtLength(pipe.length)+' m · Ø'+pipe.diameter+' mm':"")+'</span>'
       +'<span class="dev '+(d<0?"neg":"pos")+'">'+devText(w)+'</span></button>';
   }).join("");
@@ -737,7 +824,7 @@ searchResultsEl.addEventListener("click",function(e){
   var rec=null;
   rowsData.forEach(function(r){ if(Number(r.row)===rowNum) rec=r; });
   if(!rec) return;
-  activeSeg=rec.segment;
+  activeSeg=cleanSegment(rec.segment);
   highlightRow=rowNum;
   render();
   var target=document.querySelector(".well.highlight");
@@ -775,6 +862,260 @@ document.addEventListener("visibilitychange",function(){
   if(!document.hidden && Date.now()-lastFetchAt>30000) fetchData(false);
 });
 
+/* ---------- 試算表直接紀錄 ---------- */
+var sheetGridEl=document.getElementById("sheetGrid");
+var sheetMsgEl=document.getElementById("sheetMsg");
+var sheetForceRender=false, sheetSegment=null;
+var SHEET_COLS=[
+  ["segment","區段"],["length","推管長度 (m)"],["diameter","管徑 (mm)"],
+  ["type","井別"],["well","井號"],["casingTop","套管頂 EL (m)"],
+  ["designBottom","設計管底 EL (m)"],["actualDepth","實際深度 (m)"],
+  ["actualBottom","實際管底 EL (m) 自動"],["deviation","偏差 自動"],["actions","操作"]
+];
+function showSheetMsg(text, isErr){
+  sheetMsgEl.textContent=text;
+  sheetMsgEl.className="toast"+(isErr?" err":"");
+}
+function sheetDirtyCount(){
+  return sheetGridEl.querySelectorAll(".sheet-row.dirty").length;
+}
+function updateSheetToolbar(){
+  document.getElementById("addRowBtn").classList.toggle("hidden", !adminPassword);
+  document.getElementById("sheetLoginBtn").classList.toggle("hidden", !!adminPassword);
+  document.getElementById("discardSheetBtn").classList.toggle("hidden", sheetDirtyCount()===0);
+}
+function sheetCellHtml(field, label, inner, wide){
+  return '<div class="sheet-cell'+(wide?" wide":"")+'"><label>'+esc(label)+'</label>'+inner+'</div>';
+}
+function sheetRowHtml(r, isNew){
+  var pipe=r ? pipeFromRow(r) : null;
+  if(isNew){
+    var seg=null;
+    segments().forEach(function(s){ if(s.segment===activeSeg) seg=s; });
+    pipe=seg ? seg.pipe : pipeInfoForSegment(activeSeg);
+  }
+  var v={
+    segment:r ? cleanSegment(r.segment) : (activeSeg || ""),
+    length:pipe ? fmtLength(pipe.length) : "",
+    diameter:pipe ? fmtLength(pipe.diameter) : "",
+    type:r ? r.type : "推進井",
+    well:r ? r.well : "",
+    casingTop:r ? r.casingTop : "",
+    designBottom:r ? r.designBottom : "",
+    actualDepth:r ? r.actualDepth : ""
+  };
+  var w=r ? toWell(r) : null;
+  var actualText=w ? f3(w.top-w.depth) : "—";
+  var devT=w ? devText(w) : "—";
+  var cells=SHEET_COLS.map(function(col){
+    var field=col[0], label=col[1];
+    if(field==="actualBottom")
+      return sheetCellHtml(field,label,'<span class="auto num" data-auto="actual">'+actualText+'</span>');
+    if(field==="deviation")
+      return sheetCellHtml(field,label,'<span class="auto dev-cell num" data-auto="dev">'+devT+'</span>');
+    if(field==="actions"){
+      if(!adminPassword) return sheetCellHtml(field,label,'<span class="val">唯讀</span>',true);
+      return '<div class="sheet-actions">'
+        +'<button type="button" class="save" data-sheet-act="save"'+(isNew?"":" disabled")+'>儲存</button>'
+        +'<button type="button" class="danger" data-sheet-act="'+(isNew?"cancel":"delete")+'">'+(isNew?"取消":"刪除")+'</button>'
+        +'</div>';
+    }
+    if(!adminPassword){
+      var text=v[field];
+      if(field==="casingTop"||field==="designBottom"||field==="actualDepth")
+        text=f3(Number(v[field]));
+      return sheetCellHtml(field,label,'<span class="val num">'+esc(text)+'</span>',field==="segment");
+    }
+    if(field==="type"){
+      var opts=["推進井","到達井"];
+      if(opts.indexOf(v.type)===-1) opts.push(v.type);
+      return sheetCellHtml(field,label,'<select data-field="type" aria-label="井別">'
+        +opts.map(function(o){ return '<option'+(o===v.type?" selected":"")+'>'+esc(o)+'</option>'; }).join("")
+        +'</select>');
+    }
+    var numeric=["length","diameter","casingTop","designBottom","actualDepth"].indexOf(field)!==-1;
+    return sheetCellHtml(field,label,
+      '<input class="num" data-field="'+field+'" aria-label="'+esc(label)+'" value="'+esc(v[field])+'"'
+      +(numeric?' type="number" step="'+(field==="diameter"?"1":field==="length"?"0.1":"0.001")+'" inputmode="decimal"'
+               :' type="text" autocomplete="off"')
+      +'>', field==="segment");
+  }).join("");
+  return '<div class="sheet-row num'+(isNew?" dirty":"")+'"'
+    +(r?' data-row="'+r.row+'"':"")+(isNew?' data-new="1"':"")+'>'+cells+'</div>';
+}
+function renderSheet(){
+  updateSheetToolbar();
+  if(sheetDirtyCount()>0 && !sheetForceRender){
+    if(sheetSegment && sheetSegment!==activeSeg)
+      showSheetMsg("試算表有未儲存的修改（"+sheetSegment+"），表格先停在原段；請儲存或捨棄後再切換。",true);
+    return;
+  }
+  sheetForceRender=false;
+  sheetSegment=activeSeg;
+  document.getElementById("sheetSegName").textContent=activeSeg ? "（"+activeSeg+"）" : "";
+  var rows=rowsData.filter(function(r){ return cleanSegment(r.segment)===activeSeg; });
+  var head='<div class="sheet-head" aria-hidden="true">'
+    +SHEET_COLS.map(function(c){ return '<span>'+esc(c[1])+'</span>'; }).join("")+'</div>';
+  sheetGridEl.innerHTML=head+'<div id="sheetRows">'
+    +(rows.length ? rows.map(function(r){ return sheetRowHtml(r,false); }).join("")
+                   : '<div class="sheet-empty">本段目前沒有資料列'+(adminPassword?"，按「新增一列」開始紀錄。":"。")+'</div>')
+    +'</div>';
+  updateSheetToolbar();
+}
+function sheetField(rowEl, field){
+  var el=rowEl.querySelector('[data-field="'+field+'"]');
+  return el ? el.value : "";
+}
+function recomputeSheetRow(rowEl){
+  var top=parseFloat(sheetField(rowEl,"casingTop"));
+  var design=parseFloat(sheetField(rowEl,"designBottom"));
+  var depth=parseFloat(sheetField(rowEl,"actualDepth"));
+  var ok=[top,design,depth].every(function(n){ return isFinite(n); });
+  var actualEl=rowEl.querySelector('[data-auto="actual"]');
+  var devEl=rowEl.querySelector('[data-auto="dev"]');
+  if(actualEl) actualEl.textContent=ok ? f3(top-depth) : "—";
+  if(devEl) devEl.textContent=ok ? devText({ top:top, design:design, depth:depth }) : "—";
+}
+function markSheetDirty(rowEl){
+  rowEl.classList.add("dirty");
+  var saveBtn=rowEl.querySelector('button[data-sheet-act="save"]');
+  if(saveBtn) saveBtn.disabled=false;
+  recomputeSheetRow(rowEl);
+  updateSheetToolbar();
+}
+sheetGridEl.addEventListener("input",function(e){
+  var rowEl=e.target.closest ? e.target.closest(".sheet-row") : null;
+  if(rowEl && adminPassword) markSheetDirty(rowEl);
+});
+sheetGridEl.addEventListener("change",function(e){
+  var rowEl=e.target.closest ? e.target.closest(".sheet-row") : null;
+  if(rowEl && adminPassword) markSheetDirty(rowEl);
+});
+sheetGridEl.addEventListener("keydown",function(e){
+  if(e.key!=="Enter") return;
+  var rowEl=e.target.closest ? e.target.closest(".sheet-row") : null;
+  if(!rowEl) return;
+  e.preventDefault();
+  var saveBtn=rowEl.querySelector('button[data-sheet-act="save"]');
+  if(saveBtn && !saveBtn.disabled) saveBtn.click();
+});
+function collectSheetRow(rowEl){
+  var segment=cleanSegment(sheetField(rowEl,"segment").trim());
+  var well=sheetField(rowEl,"well").trim();
+  var top=parseFloat(sheetField(rowEl,"casingTop"));
+  var design=parseFloat(sheetField(rowEl,"designBottom"));
+  var depth=parseFloat(sheetField(rowEl,"actualDepth"));
+  var length=parseOptionalNumber(sheetField(rowEl,"length"));
+  var diameter=parseOptionalNumber(sheetField(rowEl,"diameter"));
+  if(!segment || !well) return { error:"區段和井號都要填。" };
+  if(![top,design,depth].every(function(n){ return isFinite(n); }))
+    return { error:"套管頂 EL、設計管底 EL、實際深度都要填數字。" };
+  var pipeErr=validatePipe(segment, length, diameter);
+  if(pipeErr) return { error:pipeErr };
+  return { segment:segment, well:well, top:top, design:design, depth:depth,
+           length:length, diameter:diameter, type:sheetField(rowEl,"type") };
+}
+function saveSheetRow(rowEl, btn){
+  var data=collectSheetRow(rowEl);
+  if(data.error){ showSheetMsg(data.error,true); return; }
+  var isNew=rowEl.getAttribute("data-new")==="1";
+  var rowNum=isNew ? null : Number(rowEl.getAttribute("data-row"));
+  var record=buildRecord(data.segment, data.length, data.diameter, data.type,
+    data.well, data.top, data.design, data.depth, rowNum);
+  btn.disabled=true; btn.textContent="儲存中…";
+  saveRecordWithPipe(record, !isNew, data.segment, data.length, data.diameter)
+    .then(function(rows){
+      applyRows(rows, data.segment, true);
+      showSheetMsg("已儲存 "+data.well+"（"+data.segment+"）到 Google 試算表"
+        +(data.length!=null ? "，推管長度 "+fmtLength(data.length)+" m、管徑 Ø"+fmtLength(data.diameter)+" mm 已同步整段" : "")
+        +"。其他人重新整理就會看到。",false);
+    })
+    .catch(function(err){
+      btn.disabled=false; btn.textContent="儲存";
+      if(err && err.passwordError){
+        logout();
+        showSheetMsg("密碼已失效，已自動登出，請重新登入。",true);
+      } else if(err && err.fromServer){
+        showSheetMsg("儲存失敗："+err.message,true);
+      } else {
+        showSheetMsg("連線中斷，無法確認是否已儲存，請先按「重新載入最新資料」確認。",true);
+      }
+    });
+}
+function deleteSheetRow(rowEl, btn){
+  if(btn.getAttribute("data-confirm")!=="1"){
+    btn.setAttribute("data-confirm","1");
+    btn.classList.add("confirm");
+    btn.textContent="確定刪除？";
+    setTimeout(function(){
+      if(btn.isConnected){
+        btn.removeAttribute("data-confirm");
+        btn.classList.remove("confirm");
+        btn.textContent="刪除";
+      }
+    },4000);
+    return;
+  }
+  var rowNum=Number(rowEl.getAttribute("data-row"));
+  var rec=null;
+  rowsData.forEach(function(r){ if(Number(r.row)===rowNum) rec=r; });
+  btn.disabled=true; btn.textContent="刪除中…";
+  postData({ action:"delete", password:adminPassword, row:rowNum })
+    .then(function(res){
+      if(res && res.ok && Array.isArray(res.rows)){
+        applyRows(res.rows, rec ? rec.segment : activeSeg, true);
+        showSheetMsg("已刪除 "+(rec ? rec.well+"（"+cleanSegment(rec.segment)+"）" : "該列")+"。",false);
+      } else if(res && res.error==="密碼錯誤"){
+        logout();
+        showSheetMsg("密碼已失效，已自動登出，請重新登入。",true);
+      } else {
+        btn.disabled=false; btn.textContent="刪除";
+        btn.removeAttribute("data-confirm"); btn.classList.remove("confirm");
+        showSheetMsg("刪除失敗："+((res && res.error) || "未知錯誤"),true);
+      }
+    })
+    .catch(function(){
+      btn.disabled=false; btn.textContent="刪除";
+      btn.removeAttribute("data-confirm"); btn.classList.remove("confirm");
+      showSheetMsg("連線中斷，無法確認是否已刪除，請先按「重新載入最新資料」確認。",true);
+    });
+}
+sheetGridEl.addEventListener("click",function(e){
+  var btn=e.target.closest ? e.target.closest("button[data-sheet-act]") : null;
+  if(!btn || !adminPassword) return;
+  var rowEl=btn.closest(".sheet-row");
+  var act=btn.getAttribute("data-sheet-act");
+  if(act==="save") saveSheetRow(rowEl, btn);
+  else if(act==="delete") deleteSheetRow(rowEl, btn);
+  else if(act==="cancel"){
+    rowEl.remove();
+    updateSheetToolbar();
+    showSheetMsg("已取消新增這一列。",false);
+  }
+});
+document.getElementById("addRowBtn").addEventListener("click",function(){
+  if(!adminPassword) return;
+  var rowsEl=document.getElementById("sheetRows");
+  if(!rowsEl){ sheetForceRender=true; renderSheet(); rowsEl=document.getElementById("sheetRows"); }
+  var emptyEl=rowsEl.querySelector(".sheet-empty");
+  if(emptyEl) emptyEl.remove();
+  rowsEl.insertAdjacentHTML("beforeend", sheetRowHtml(null, true));
+  var newRow=rowsEl.lastElementChild;
+  updateSheetToolbar();
+  showSheetMsg("填好新的一列後按該列「儲存」，就會寫進 Google 試算表。",false);
+  var wellInput=newRow.querySelector('[data-field="well"]');
+  if(wellInput) wellInput.focus();
+});
+document.getElementById("discardSheetBtn").addEventListener("click",function(){
+  sheetForceRender=true;
+  renderSheet();
+  showSheetMsg("已捨棄未儲存的修改，表格回到試算表最新資料。",false);
+});
+document.getElementById("sheetLoginBtn").addEventListener("click",function(){
+  document.getElementById("adminPanel").scrollIntoView({ behavior:"smooth", block:"start" });
+  setTimeout(function(){ document.getElementById("adminPw").focus(); }, 450);
+});
+
 /* ---------- 管理員 ---------- */
 var adminMsg=document.getElementById("adminMsg");
 function showAdminMsg(text, isErr){
@@ -788,14 +1129,18 @@ function postData(payload){
     body:JSON.stringify(payload)
   }).then(function(r){ return r.json(); });
 }
+function applyRows(rows, preferredSeg, forceSheet){
+  rowsData=rows;
+  if(preferredSeg) activeSeg=cleanSegment(preferredSeg);
+  lastFetchAt=Date.now();
+  var now=new Date();
+  setBadge("已同步 "+pad2(now.getHours())+":"+pad2(now.getMinutes())+":"+pad2(now.getSeconds()),"live");
+  if(forceSheet) sheetForceRender=true;
+  render();
+}
 function handleWriteResult(res, okText, preferredSeg){
   if(res && res.ok && Array.isArray(res.rows)){
-    rowsData=res.rows;
-    if(preferredSeg) activeSeg=preferredSeg;
-    lastFetchAt=Date.now();
-    var now=new Date();
-    setBadge("已同步 "+pad2(now.getHours())+":"+pad2(now.getMinutes())+":"+pad2(now.getSeconds()),"live");
-    render();
+    applyRows(res.rows, preferredSeg, true);
     showAdminMsg(okText,false);
     return true;
   }
@@ -806,6 +1151,61 @@ function handleWriteResult(res, okText, preferredSeg){
     showAdminMsg("儲存失敗："+((res && res.error) || "未知錯誤"),true);
   }
   return false;
+}
+/* 把推管長度／管徑同步到同段其他列的 J/K 欄，逐列寫回試算表；段別不改寫 */
+function syncPipeToSiblings(cleanName, length, diameter, currentRows){
+  var targets=currentRows.filter(function(r){
+    if(cleanSegment(r.segment)!==cleanName) return false;
+    var p=pipeFromRow(r, true);
+    if(length==null) return !!p;
+    return !p || p.length!==length || p.diameter!==diameter;
+  });
+  var chain=Promise.resolve(currentRows);
+  targets.forEach(function(target){
+    chain=chain.then(function(latestRows){
+      var rec=null;
+      latestRows.forEach(function(r){ if(Number(r.row)===Number(target.row)) rec=r; });
+      if(!rec) return latestRows;
+      var record={
+        row:rec.row, segment:cleanSegment(rec.segment), type:rec.type, well:rec.well,
+        casingTop:Number(rec.casingTop), designBottom:Number(rec.designBottom),
+        actualDepth:Number(rec.actualDepth)
+      };
+      record.pipeLength=length==null?0:length; record.pipeDiameter=diameter==null?0:diameter;
+      return postData({ action:"update", password:adminPassword, record:record })
+        .then(function(res){
+          if(res && res.ok && Array.isArray(res.rows)) return res.rows;
+          var err=new Error((res && res.error) || "未知錯誤");
+          err.passwordError = !!(res && res.error==="密碼錯誤"); err.fromServer=true;
+          throw err;
+        });
+    });
+  });
+  return chain;
+}
+/* 新增／更新一列，並把長度／管徑同步整段；成功回傳最新 rows */
+function saveRecordWithPipe(record, isEdit, cleanName, length, diameter){
+  return postData({ action:isEdit?"update":"add", password:adminPassword, record:record })
+    .then(function(res){
+      if(res && res.ok && Array.isArray(res.rows))
+        return syncPipeToSiblings(cleanName, length, diameter, res.rows);
+      var err=new Error((res && res.error) || "未知錯誤");
+      err.passwordError = !!(res && res.error==="密碼錯誤"); err.fromServer=true;
+      throw err;
+    });
+}
+function buildRecord(cleanName, length, diameter, type, well, top, design, depth, rowNum){
+  var record={
+    segment:cleanName,
+    type:type, well:well, casingTop:top, designBottom:design, actualDepth:depth
+  };
+  record.pipeLength=length==null?0:length; record.pipeDiameter=diameter==null?0:diameter;
+  if(rowNum != null) record.row=rowNum;
+  return record;
+}
+function parseOptionalNumber(value){
+  var s=String(value == null ? "" : value).trim();
+  return s==="" ? null : parseFloat(s);
 }
 
 document.getElementById("loginForm").addEventListener("submit",function(e){
@@ -824,7 +1224,8 @@ document.getElementById("loginForm").addEventListener("submit",function(e){
         document.getElementById("editorBox").classList.remove("hidden");
         resetForm();
         document.getElementById("adminPw").value="";
-        showAdminMsg("已登入管理員，可以新增、修改、刪除資料。",false);
+        showAdminMsg("已登入管理員，可以直接在上方試算表改格子紀錄，也可以新增、修改、刪除資料。",false);
+        sheetForceRender=true;
         render();
       } else if(res && res.error==="密碼錯誤"){
         showAdminMsg("密碼錯誤，請再確認。",true);
@@ -838,10 +1239,16 @@ document.getElementById("loginForm").addEventListener("submit",function(e){
 
 function resetForm(){
   editingRow=null;
-  ["fWell","fTop","fDesign","fDepth"].forEach(function(id){
+  ["fWell","fTop","fDesign","fDepth","fLength","fDiameter"].forEach(function(id){
     document.getElementById(id).value="";
   });
   document.getElementById("fSegment").value=activeSeg || "";
+  var seg=null;
+  segments().forEach(function(s){ if(s.segment===activeSeg) seg=s; });
+  if(seg && seg.pipe){
+    document.getElementById("fLength").value=fmtLength(seg.pipe.length);
+    document.getElementById("fDiameter").value=fmtLength(seg.pipe.diameter);
+  }
   document.getElementById("fType").value="推進井";
   document.getElementById("editorTitle").textContent="新增一口井";
   document.getElementById("saveBtn").textContent="新增";
@@ -853,6 +1260,8 @@ function logout(){
   document.getElementById("loginBox").classList.remove("hidden");
   document.getElementById("editorBox").classList.add("hidden");
   resetForm();
+  sheetForceRender=true;
+  render();
 }
 document.getElementById("logoutBtn").addEventListener("click",function(){
   logout();
@@ -866,37 +1275,42 @@ document.getElementById("cancelEditBtn").addEventListener("click",function(){
 document.getElementById("editForm").addEventListener("submit",function(e){
   e.preventDefault();
   if(!adminPassword){ showAdminMsg("請先登入管理員。",true); return; }
-  var segment=document.getElementById("fSegment").value.trim();
+  var segment=cleanSegment(document.getElementById("fSegment").value.trim());
   var well=document.getElementById("fWell").value.trim();
   var top=parseFloat(document.getElementById("fTop").value);
   var design=parseFloat(document.getElementById("fDesign").value);
   var depth=parseFloat(document.getElementById("fDepth").value);
+  var length=parseOptionalNumber(document.getElementById("fLength").value);
+  var diameter=parseOptionalNumber(document.getElementById("fDiameter").value);
   if(!segment || !well){ showAdminMsg("區段和井號都要填。",true); return; }
   if(![top,design,depth].every(function(n){ return isFinite(n); })){
     showAdminMsg("套管頂 EL、設計管底 EL、實際深度都要填數字。",true); return;
   }
-  var record={
-    segment:segment,
-    type:document.getElementById("fType").value,
-    well:well,
-    casingTop:top,
-    designBottom:design,
-    actualDepth:depth
-  };
+  var pipeErr=validatePipe(segment, length, diameter);
+  if(pipeErr){ showAdminMsg(pipeErr,true); return; }
   var isEdit = editingRow !== null;
-  if(isEdit) record.row=editingRow;
+  var record=buildRecord(segment, length, diameter,
+    document.getElementById("fType").value, well, top, design, depth,
+    isEdit ? editingRow : null);
   var btn=document.getElementById("saveBtn");
   btn.disabled=true; btn.textContent="儲存中…";
-  postData({ action:isEdit?"update":"add", password:adminPassword, record:record })
-    .then(function(res){
-      if(handleWriteResult(res, isEdit
-        ? "已儲存修改。其他人重新整理頁面就會看到最新資料。"
-        : "已新增。其他人重新整理頁面就會看到最新資料。", record.segment)){
-        resetForm();
-      }
+  saveRecordWithPipe(record, isEdit, segment, length, diameter)
+    .then(function(rows){
+      applyRows(rows, segment, true);
+      showAdminMsg(isEdit
+        ? "已儲存修改，推管長度與管徑已同步整段寫回試算表。其他人重新整理頁面就會看到最新資料。"
+        : "已新增，推管長度與管徑已同步整段寫回試算表。其他人重新整理頁面就會看到最新資料。",false);
+      resetForm();
     })
-    .catch(function(){
-      showAdminMsg("連線中斷，無法確認是否已儲存，請先按「重新載入最新資料」確認。",true);
+    .catch(function(err){
+      if(err && err.passwordError){
+        logout();
+        showAdminMsg("密碼已失效，已自動登出，請重新登入。",true);
+      } else if(err && err.fromServer){
+        showAdminMsg("儲存失敗："+err.message,true);
+      } else {
+        showAdminMsg("連線中斷，無法確認是否已儲存，請先按「重新載入最新資料」確認。",true);
+      }
     })
     .then(function(){
       btn.disabled=false;
@@ -914,13 +1328,16 @@ document.getElementById("segments").addEventListener("click",function(e){
 
   if(btn.getAttribute("data-act")==="edit"){
     editingRow=rowNum;
-    document.getElementById("fSegment").value=rec.segment;
+    document.getElementById("fSegment").value=cleanSegment(rec.segment);
     document.getElementById("fType").value=rec.type;
     document.getElementById("fWell").value=rec.well;
     document.getElementById("fTop").value=rec.casingTop;
     document.getElementById("fDesign").value=rec.designBottom;
     document.getElementById("fDepth").value=rec.actualDepth;
-    document.getElementById("editorTitle").textContent="編輯 "+rec.well+"（"+rec.segment+"）";
+    var recPipe=pipeFromRow(rec);
+    document.getElementById("fLength").value=recPipe ? fmtLength(recPipe.length) : "";
+    document.getElementById("fDiameter").value=recPipe ? fmtLength(recPipe.diameter) : "";
+    document.getElementById("editorTitle").textContent="編輯 "+rec.well+"（"+cleanSegment(rec.segment)+"）";
     document.getElementById("saveBtn").textContent="儲存修改";
     document.getElementById("cancelEditBtn").classList.remove("hidden");
     showAdminMsg("正在編輯 "+rec.well+"，改好後按「儲存修改」。",false);
@@ -942,7 +1359,7 @@ document.getElementById("segments").addEventListener("click",function(e){
     btn.disabled=true; btn.textContent="刪除中…";
     postData({ action:"delete", password:adminPassword, row:rowNum })
       .then(function(res){
-        if(handleWriteResult(res,"已刪除 "+rec.well+"（"+rec.segment+"）。", rec.segment) && editingRow===rowNum){
+        if(handleWriteResult(res,"已刪除 "+rec.well+"（"+cleanSegment(rec.segment)+"）。", rec.segment) && editingRow===rowNum){
           resetForm();
         }
       })
@@ -984,9 +1401,9 @@ function exportRows(){
   var segName=currentSegmentName();
   var out=[["區段","推管長度(m)","管徑(mm)","井別","井號","套管頂 EL(m)","設計管底 EL(m)","設計深度(m)","實際深度(m)","實際管底 EL(m)","偏差(cm)"]];
   rowsData.forEach(function(r){
-    if(r.segment!==segName) return;
-    var w=toWell(r), pipe=pipeInfoForSegment(r.segment);
-    out.push([r.segment,pipe?fmtLength(pipe.length):"",pipe?pipe.diameter:"",r.type,r.well,w.top.toFixed(3),w.design.toFixed(3),
+    if(cleanSegment(r.segment)!==segName) return;
+    var w=toWell(r), pipe=pipeFromRow(r);
+    out.push([segName,pipe?fmtLength(pipe.length):"",pipe?fmtLength(pipe.diameter):"",r.type,r.well,w.top.toFixed(3),w.design.toFixed(3),
       (w.top-w.design).toFixed(3),w.depth.toFixed(3),(w.top-w.depth).toFixed(3),devCm(w).toFixed(1)]);
   });
   return out;
