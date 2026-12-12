@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>EL 推進井高程表（即時同步版）</title>
-<meta name="description" content="推進井、到達井高程即時同步版：公開唯讀，關鍵字搜尋井號與段別，管理員登入後可在網頁試算表直接紀錄，含推管長度、管徑、套管頂 EL、管底 EL、深度與偏差，剖面圖標示所有數據。">
+<meta name="description" content="推進井、到達井高程即時同步版：公開唯讀，關鍵字搜尋井號與段別，管理員登入後可在網頁試算表直接紀錄，含推管長度、管徑、套管頂 EL、管底 EL、深度與偏差，剖面圖標示所有數據，可列印 A4 圖表。">
 <style>
 :root{
   --bg:#eef2f4; --surface:#ffffff; --surface2:#f4f7f8; --ink:#14232b; --muted:#5b6f79;
@@ -218,6 +218,86 @@ body.admin .well-actions{display:flex}
   .sheet-actions button{min-height:44px;font-size:15px}
 }
 footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;line-height:1.7}
+
+/* A4 列印 */
+.print-btn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:40px;
+  padding:7px 16px;border-radius:999px;border:1px solid var(--teal);background:var(--teal-soft);
+  color:var(--teal);font-weight:700;font-size:14.5px}
+.print-btn:active{transform:translateY(1px)}
+body.print-open{overflow:hidden}
+#printOverlay{position:fixed;inset:0;z-index:60;background:rgba(10,22,28,.72);
+  display:none;flex-direction:column}
+#printOverlay.open{display:flex}
+.print-toolbar{flex:0 0 auto;background:var(--surface);border-bottom:1px solid var(--line);
+  padding:12px 16px;
+  display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.print-toolbar .pt-title{font-size:17px;font-weight:800;margin-right:2px}
+.print-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.print-group .pg-label{font-size:13px;color:var(--muted);font-weight:700}
+.seg-ctrl{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface2)}
+.seg-ctrl button{min-height:40px;padding:7px 15px;border:none;background:transparent;font-weight:700;font-size:14.5px;color:var(--muted)}
+.seg-ctrl button[aria-pressed="true"]{background:var(--teal);color:#fff}
+@media (prefers-color-scheme:dark){.seg-ctrl button[aria-pressed="true"]{color:#06222a}}
+.print-toolbar .spacer{flex:1}
+.print-hint{flex:1 1 100%;margin:0;color:var(--muted);font-size:13px}
+.print-scroll{flex:1;overflow:auto;padding:20px 12px 32px;-webkit-overflow-scrolling:touch}
+#printStageWrap{margin:0 auto}
+#printStage{transform-origin:top left;display:flex;flex-direction:column;gap:24px;width:fit-content}
+.print-sheet{
+  --bg:#eef2f4; --surface:#ffffff; --surface2:#f4f7f8; --ink:#14232b; --muted:#5b6f79;
+  --line:#d7e1e6; --teal:#0d6e7e; --teal-soft:#e0f0f2; --orange:#d95d14; --orange-soft:#fdeee3;
+  --good:#177245; --good-soft:#e2f2e8; --warn:#b54708; --warn-soft:#fdf0e0;
+  background:#fff;color:#14232b;width:210mm;min-height:297mm;padding:12mm;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);display:flex;flex-direction:column}
+#printOverlay[data-orient="landscape"] .print-sheet{width:297mm;min-height:210mm}
+.sheet-top{display:flex;align-items:flex-end;gap:16px;border-bottom:2.5px solid var(--teal);padding-bottom:8px}
+.sheet-top h2{font-size:23px;margin:0;letter-spacing:.01em}
+.sheet-top .sheet-seg{font-size:19px;font-weight:800;color:var(--teal)}
+.sheet-top .sheet-meta{margin-left:auto;text-align:right;color:var(--muted);font-size:12.5px;line-height:1.6}
+.sheet-pills{display:flex;gap:7px;flex-wrap:wrap;padding:9px 0 2px}
+.sheet-pills .pipe-pill{font-size:13px;padding:3px 11px}
+.sheet-main{display:flex;flex-direction:column;align-items:center}
+.sheet-chart-wrap{width:100%;display:flex;flex-direction:column;align-items:center}
+.sheet-chart{width:100%;max-width:152mm}
+.sheet-chart svg{display:block;width:100%;height:auto}
+.sheet-legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;
+  font-size:12.5px;color:var(--muted);padding:2px 0 10px}
+.sheet-legend span{display:inline-flex;align-items:center;gap:7px}
+.print-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.print-table th,.print-table td{border:1px solid var(--line);padding:6px 10px;text-align:right}
+.print-table th{background:var(--surface2);font-weight:800;text-align:center}
+.print-table td:first-child,.print-table th:first-child{text-align:left;color:var(--muted);font-weight:600;white-space:nowrap}
+.print-table td.hot{color:var(--orange);font-weight:800}
+.print-table td.dev-neg{color:var(--warn);font-weight:800;background:var(--warn-soft)}
+.print-table td.dev-pos{color:var(--good);font-weight:800;background:var(--good-soft)}
+.print-table td.merged{text-align:center;font-weight:700}
+.sheet-notes{margin-top:14px;font-size:13px;color:var(--muted)}
+.sheet-notes .note-line{border-bottom:1px solid var(--line);height:24px}
+.sheet-notes .note-line:first-child{display:flex;align-items:flex-end;gap:8px}
+.sheet-foot{margin-top:auto;padding-top:10px;display:flex;gap:14px;flex-wrap:wrap;
+  color:var(--muted);font-size:12px;line-height:1.6}
+.sheet-foot .page-no{margin-left:auto;white-space:nowrap}
+#printOverlay[data-orient="landscape"] .sheet-main{flex-direction:row;align-items:flex-start;gap:8mm}
+#printOverlay[data-orient="landscape"] .sheet-chart-wrap{flex:0 0 57%}
+#printOverlay[data-orient="landscape"] .sheet-chart{max-width:none}
+#printOverlay[data-orient="landscape"] .print-table{flex:1}
+#printOverlay[data-orient="landscape"] .sheet-notes{margin-top:10px}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  html,body{background:#fff!important}
+  body{padding:0!important;overflow:visible!important}
+  body>.wrap{display:none!important}
+  #printOverlay{display:block!important;position:static!important;background:none!important}
+  .print-toolbar{display:none!important}
+  .print-scroll{overflow:visible!important;padding:0!important}
+  #printStageWrap{width:auto!important;height:auto!important;margin:0!important}
+  #printStage{transform:none!important;display:block!important;width:auto!important}
+  .print-sheet{width:auto!important;min-height:269mm;padding:0!important;box-shadow:none!important;
+    page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
+  #printOverlay[data-orient="landscape"] .print-sheet{min-height:182mm}
+  .print-sheet:last-child{page-break-after:auto;break-after:auto}
+  .print-sheet,.print-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -348,11 +428,12 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
     </div>
   </section>
 
-  <section class="panel" aria-label="匯出">
+  <section class="panel" aria-label="匯出與列印">
     <h2>帶走這份資料</h2>
-    <p class="hint">只匯出目前選擇的段別。複製後可以貼到 LINE 或 Excel；CSV 可以用 Excel 開啟。</p>
+    <p class="hint">列印會把剖面圖和數據表排成 A4 一張（可選目前段別或全部段別、直式或橫式），也能在列印視窗存成 PDF。複製和 CSV 只匯出目前選擇的段別，複製後可以貼到 LINE 或 Excel。</p>
     <div class="actions">
-      <button class="btn primary" id="copyBtn" type="button">複製本段資料</button>
+      <button class="btn primary" id="printBtn" type="button">列印 A4 圖表</button>
+      <button class="btn" id="copyBtn" type="button">複製本段資料</button>
       <button class="btn" id="csvBtn" type="button">下載本段 CSV</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -363,6 +444,34 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
     設計深度 ＝ 套管頂 EL − 設計管底 EL；實際管底 EL ＝ 套管頂 EL − 實際深度；偏差 ＝ 實際管底 EL − 設計管底 EL<br>坡度 ＝（到達井管底 EL − 推進井管底 EL）÷ 推管長度
   </footer>
 </div>
+
+<div id="printOverlay" data-orient="portrait" role="dialog" aria-modal="true" aria-label="A4 列印預覽">
+  <div class="print-toolbar">
+    <span class="pt-title">A4 列印預覽</span>
+    <div class="print-group">
+      <span class="pg-label">範圍</span>
+      <div class="seg-ctrl" role="group" aria-label="列印範圍">
+        <button type="button" data-print-scope="current" aria-pressed="true">目前段別</button>
+        <button type="button" data-print-scope="all" aria-pressed="false">全部段別</button>
+      </div>
+    </div>
+    <div class="print-group">
+      <span class="pg-label">方向</span>
+      <div class="seg-ctrl" role="group" aria-label="紙張方向">
+        <button type="button" data-print-orient="portrait" aria-pressed="true">A4 直式</button>
+        <button type="button" data-print-orient="landscape" aria-pressed="false">A4 橫式</button>
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn primary" id="doPrintBtn" type="button">列印／存成 PDF</button>
+    <button class="btn" id="closePrintBtn" type="button">關閉</button>
+    <p class="print-hint">每段一張 A4。按「列印／存成 PDF」後，在列印視窗確認紙張選 A4；若列印視窗沒有跳出，請用瀏覽器開啟本頁再列印。</p>
+  </div>
+  <div class="print-scroll" id="printScroll">
+    <div id="printStageWrap"><div id="printStage"></div></div>
+  </div>
+</div>
+<style id="printPageStyle">@page{size:A4 portrait;margin:12mm}</style>
 
 <script>
 var API_URL = "https://script.google.com/macros/s/AKfycbxNfN6irFLuY3QMk010n3XMUWuxwwuBaUNlBp0cFp5_uIpH8ZLD4t_PLMXFZCcixes3Gg/exec";
@@ -693,6 +802,7 @@ function render(){
     emptyEl.style.display="block";
     renderSearchResults();
     renderSheet();
+    buildPrintSheets();
     return;
   }
   emptyEl.style.display="none";
@@ -706,7 +816,10 @@ function render(){
   var displaySeg={ segment:selected.segment, wells:wells, pipe:selected.pipe };
   var pipe=selected.pipe || pipeInfoForSegment(displaySeg.segment);
   var html='<section class="seg"><div class="seg-head"><h2 class="num">'+esc(displaySeg.segment)+'</h2>'
-    +'<span class="flow">推進井 → 到達井</span></div>';
+    +'<span class="flow">推進井 → 到達井</span>'
+    +'<button type="button" class="print-btn" data-print-seg="1" aria-label="列印本段 A4 圖表">'
+    +'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>'
+    +'列印 A4</button></div>';
   if(pipe){
     var la=launchArrival(wells);
     html+='<div class="pipe-info">'
@@ -729,6 +842,7 @@ function render(){
   document.getElementById("segments").innerHTML=html;
   renderSearchResults();
   renderSheet();
+  buildPrintSheets();
 }
 
 /* ---------- 關鍵字搜尋 ---------- */
@@ -1319,6 +1433,8 @@ document.getElementById("editForm").addEventListener("submit",function(e){
 });
 
 document.getElementById("segments").addEventListener("click",function(e){
+  var printBtn=e.target.closest ? e.target.closest("button[data-print-seg]") : null;
+  if(printBtn){ openPrintPreview("current"); return; }
   var btn=e.target.closest ? e.target.closest("button[data-act]") : null;
   if(!btn || !adminPassword) return;
   var rowNum=Number(btn.getAttribute("data-row"));
@@ -1388,6 +1504,172 @@ function calc(){
   document.getElementById(id).addEventListener("input",calc);
 });
 calc();
+
+/* ---------- A4 圖表列印 ---------- */
+var printScope="current", printOrient="portrait", printReturnFocus=null;
+var printOverlay=document.getElementById("printOverlay");
+var printStage=document.getElementById("printStage");
+var printStageWrap=document.getElementById("printStageWrap");
+var printScroll=document.getElementById("printScroll");
+
+function printSheetHtml(seg, index, total){
+  var roleRank={ "推進井":0, "到達井":1 };
+  var wells=seg.wells.slice().sort(function(a,b){
+    var ra=roleRank[a.role]==null?2:roleRank[a.role];
+    var rb=roleRank[b.role]==null?2:roleRank[b.role];
+    return ra-rb;
+  });
+  var displaySeg={ segment:seg.segment, wells:wells, pipe:seg.pipe };
+  var pipe=seg.pipe || pipeInfoForSegment(seg.segment);
+  var la=launchArrival(wells);
+  var worst=null;
+  wells.forEach(function(w){
+    var d=devCm(w);
+    if(!worst || Math.abs(d)>Math.abs(worst.d)) worst={ d:d, code:w.code };
+  });
+
+  var pills="";
+  if(pipe){
+    pills+='<span class="pipe-pill">推管長度 <strong class="num">'+fmtLength(pipe.length)+' m</strong></span>'
+      +'<span class="pipe-pill dia">管徑 <strong class="num">Ø'+pipe.diameter+' mm</strong></span>';
+    if(pipe.length && wells.length>1 && la.launch!==la.arrival){
+      pills+='<span class="pipe-pill">設計坡度 <strong class="num">'
+        +slopeText(la.launch.design,la.arrival.design,pipe.length)+'</strong></span>'
+        +'<span class="pipe-pill">實際坡度 <strong class="num">'
+        +slopeText(la.launch.top-la.launch.depth,la.arrival.top-la.arrival.depth,pipe.length)+'</strong></span>';
+    }
+  }
+  if(worst)
+    pills+='<span class="pipe-pill">最大偏差 <strong class="num">'
+      +(worst.d>0?"+":worst.d<0?"−":"±")+Math.abs(worst.d).toFixed(1)+' cm（'+esc(worst.code)+'）</strong></span>';
+
+  var metricRows=[
+    ["套管頂 EL（m）", function(w){ return f3(w.top); }, ""],
+    ["設計管底 EL（m）", function(w){ return f3(w.design); }, ""],
+    ["設計深度（m）", function(w){ return f3(w.top-w.design); }, ""],
+    ["實際深度（m）", function(w){ return f3(w.depth); }, ""],
+    ["實際管底 EL（m）", function(w){ return f3(w.top-w.depth); }, "hot"],
+    ["偏差（cm）", function(w){ return devText(w).replace(" cm",""); }, "dev"]
+  ];
+  var table='<table class="print-table num"><thead><tr><th>項目</th>'
+    +wells.map(function(w){ return '<th>'+esc(w.code)+' '+esc(w.role)+'</th>'; }).join("")
+    +'</tr></thead><tbody>'
+    +metricRows.map(function(row){
+        return '<tr><td>'+row[0]+'</td>'+wells.map(function(w){
+          var cls=row[2]==="dev" ? (devCm(w)<0?"dev-neg":"dev-pos") : row[2];
+          return '<td'+(cls?' class="'+cls+'"':"")+'>'+row[1](w)+'</td>';
+        }).join("")+'</tr>';
+      }).join("");
+  if(pipe){
+    table+='<tr><td>推管長度（m）</td><td class="merged" colspan="'+wells.length+'">'+fmtLength(pipe.length)+'</td></tr>'
+      +'<tr><td>管徑（mm）</td><td class="merged" colspan="'+wells.length+'">Ø'+pipe.diameter+'</td></tr>';
+    if(pipe.length && wells.length>1 && la.launch!==la.arrival){
+      table+='<tr><td>設計坡度</td><td class="merged" colspan="'+wells.length+'">'
+        +slopeText(la.launch.design,la.arrival.design,pipe.length)+'</td></tr>'
+        +'<tr><td>實際坡度</td><td class="merged" colspan="'+wells.length+'">'
+        +slopeText(la.launch.top-la.launch.depth,la.arrival.top-la.arrival.depth,pipe.length)+'</td></tr>';
+    }
+  }
+  table+='</tbody></table>';
+
+  return '<section class="print-sheet" aria-label="'+esc(seg.segment)+' A4 列印圖表">'
+    +'<div class="sheet-top"><div><h2>EL 推進井高程表</h2>'
+    +'<div class="sheet-seg num">'+esc(seg.segment)+' <span style="font-size:14px;color:var(--muted);font-weight:600">推進井 → 到達井</span></div></div>'
+    +'<div class="sheet-meta num">列印日期 '+stamp()+'<br>'+esc(syncBadge.textContent)+'<br>單位：m，偏差 cm，管徑 mm</div></div>'
+    +(pills?'<div class="sheet-pills">'+pills+'</div>':"")
+    +'<div class="sheet-main"><div class="sheet-chart-wrap"><div class="sheet-chart">'+profileSvg(displaySeg)+'</div>'
+    +'<div class="sheet-legend"><span><i class="sw dash"></i>設計管底 EL</span>'
+    +'<span><i class="sw"></i>實際管底 EL</span>'
+    +(pipe&&pipe.diameter?'<span><i class="sw pipe"></i>管體（管徑 Ø'+pipe.diameter+' mm）</span>':"")
+    +'<span>左側數字為 EL 高程（m）</span></div></div>'
+    +table+'</div>'
+    +'<div class="sheet-notes"><div class="note-line"><span>備註：</span></div><div class="note-line"></div></div>'
+    +'<div class="sheet-foot"><span>資料來源：Google 試算表「EL 推進井高程資料」（即時同步）</span>'
+    +'<span>設計深度 ＝ 套管頂 EL − 設計管底 EL；實際管底 EL ＝ 套管頂 EL − 實際深度；偏差 ＝ 實際管底 EL − 設計管底 EL；坡度 ＝（到達井管底 EL − 推進井管底 EL）÷ 推管長度</span>'
+    +'<span class="page-no num">第 '+(index+1)+' / '+total+' 頁</span></div>'
+    +'</section>';
+}
+
+function buildPrintSheets(){
+  var all=segments();
+  var list;
+  if(printScope==="all"){
+    list=all;
+  } else {
+    var sel=null;
+    all.forEach(function(seg){ if(seg.segment===activeSeg) sel=seg; });
+    list=sel ? [sel] : all.slice(0,1);
+  }
+  printOverlay.setAttribute("data-orient", printOrient);
+  document.getElementById("printPageStyle").textContent=
+    "@page{size:A4 "+printOrient+";margin:12mm}";
+  printOverlay.querySelectorAll("[data-print-scope]").forEach(function(b){
+    b.setAttribute("aria-pressed", b.getAttribute("data-print-scope")===printScope ? "true":"false");
+  });
+  printOverlay.querySelectorAll("[data-print-orient]").forEach(function(b){
+    b.setAttribute("aria-pressed", b.getAttribute("data-print-orient")===printOrient ? "true":"false");
+  });
+  printStage.innerHTML=list.length
+    ? list.map(function(seg,i){ return printSheetHtml(seg,i,list.length); }).join("")
+    : '<section class="print-sheet"><div class="sheet-top"><h2>EL 推進井高程表</h2></div>'
+      +'<p style="color:var(--muted)">目前沒有可列印的段別資料。</p></section>';
+  if(printOverlay.classList.contains("open")) fitPrintPreview();
+}
+
+function fitPrintPreview(){
+  printStage.style.transform="none";
+  var w=printStage.offsetWidth, h=printStage.offsetHeight;
+  if(!w || !h) return;
+  var avail=Math.max(280, printScroll.clientWidth-24);
+  var scale=Math.min(1, avail/w);
+  printStage.style.transform="scale("+scale+")";
+  printStageWrap.style.width=(w*scale)+"px";
+  printStageWrap.style.height=(h*scale)+"px";
+}
+
+function openPrintPreview(scope){
+  if(scope) printScope=scope;
+  printReturnFocus=document.activeElement;
+  buildPrintSheets();
+  printOverlay.classList.add("open");
+  document.body.classList.add("print-open");
+  printScroll.scrollTop=0;
+  fitPrintPreview();
+  document.getElementById("doPrintBtn").focus();
+}
+function closePrintPreview(){
+  printOverlay.classList.remove("open");
+  document.body.classList.remove("print-open");
+  if(printReturnFocus && printReturnFocus.focus) printReturnFocus.focus();
+}
+
+document.getElementById("printBtn").addEventListener("click",function(){ openPrintPreview(null); });
+document.getElementById("closePrintBtn").addEventListener("click",closePrintPreview);
+document.getElementById("doPrintBtn").addEventListener("click",function(){
+  buildPrintSheets();
+  try{ window.print(); }catch(e){ /* 預覽仍可從瀏覽器選單列印 */ }
+});
+printOverlay.querySelectorAll("[data-print-scope]").forEach(function(b){
+  b.addEventListener("click",function(){
+    printScope=b.getAttribute("data-print-scope");
+    buildPrintSheets();
+    printScroll.scrollTop=0;
+  });
+});
+printOverlay.querySelectorAll("[data-print-orient]").forEach(function(b){
+  b.addEventListener("click",function(){
+    printOrient=b.getAttribute("data-print-orient");
+    buildPrintSheets();
+    printScroll.scrollTop=0;
+  });
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape" && printOverlay.classList.contains("open")) closePrintPreview();
+});
+window.addEventListener("resize",function(){
+  if(printOverlay.classList.contains("open")) fitPrintPreview();
+});
+window.addEventListener("beforeprint",function(){ buildPrintSheets(); });
 
 /* ---------- 匯出 ---------- */
 function currentSegmentName(){
