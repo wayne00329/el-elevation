@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>EL 推進井高程表（即時同步版）</title>
-<meta name="description" content="推進井、到達井高程即時同步版：公開唯讀，關鍵字搜尋井號與段別，管理員登入後可編輯，含套管頂 EL、管底 EL、深度與偏差。">
+<meta name="description" content="推進井、到達井高程即時同步版：公開唯讀，關鍵字搜尋井號與段別，管理員登入後可編輯，含推管長度、管徑、套管頂 EL、管底 EL、深度與偏差，剖面圖標示所有數據。">
 <style>
 :root{
   --bg:#eef2f4; --surface:#ffffff; --surface2:#f4f7f8; --ink:#14232b; --muted:#5b6f79;
@@ -107,12 +107,17 @@ h1{font-size:clamp(26px,6vw,36px);margin:0 0 4px;letter-spacing:.01em}
 .seg-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:16px 18px 4px}
 .seg-head h2{font-size:20px;margin:0}
 .seg-head .flow{color:var(--muted);font-size:13.5px}
-.profile{padding:6px 10px 0}
+.profile{padding:6px 10px 0;max-width:660px;margin:0 auto}
+.pipe-info{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px 2px}
+.pipe-pill{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted);background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.pipe-pill strong{color:var(--teal);font-size:14.5px}
+.pipe-pill.dia strong{color:var(--orange)}
 .profile svg{display:block;width:100%;height:auto}
 .legend{display:flex;gap:18px;flex-wrap:wrap;padding:2px 18px 10px;font-size:13px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:7px}
 .sw{width:26px;height:0;border-top:3px solid var(--orange);border-radius:2px}
 .sw.dash{border-top:2.5px dashed var(--muted)}
+.sw.pipe{height:9px;border-top:none;background:var(--orange);opacity:.3;border-radius:2px}
 
 .wells{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--line)}
 @media(max-width:640px){.wells{grid-template-columns:1fr}}
@@ -192,7 +197,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
     <span class="badge sync num" id="syncBadge">同步中…</span>
   </div>
   <h1>EL 推進井高程表</h1>
-  <p class="sub">搜尋井號或選擇段別，只顯示該段的推進井與到達井：套管頂 EL、設計／實際管底 EL 與深度，含偏差。單位：公尺（m），偏差以公分（cm）計。</p>
+  <p class="sub">搜尋井號或選擇段別，只顯示該段的推進井與到達井：推管長度、管徑、套管頂 EL、設計／實際管底 EL 與深度，含偏差，剖面圖上標示所有數據。單位：公尺（m），偏差以公分（cm）計，管徑以公釐（mm）計。</p>
 
   <section class="notice" aria-label="同步方式說明">
     <div class="ic" aria-hidden="true">
@@ -210,7 +215,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
   </section>
 
   <div class="stats num">
-    <div class="stat"><div class="v segment-name" id="statSegment">—</div><div class="k">目前段別</div></div>
+    <div class="stat"><div class="v segment-name" id="statSegment">—</div><div class="k num" id="statSegmentK">目前段別</div></div>
     <div class="stat"><div class="v" id="statWells">—</div><div class="k">本段井數</div></div>
     <div class="stat hot"><div class="v" id="statDev">—</div><div class="k" id="statDevK">本段最大偏差</div></div>
   </div>
@@ -221,10 +226,10 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
       <div class="search-box">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         <input id="searchInput" class="num" type="search" inputmode="search" autocomplete="off"
-          placeholder="輸入井號、段別或井別，例如 AE508" aria-describedby="searchHint">
+          placeholder="輸入井號、段別、推管長度或管徑，例如 AE508、53.5、300" aria-describedby="searchHint">
         <button class="clear-search hidden" id="clearSearchBtn" type="button" aria-label="清除搜尋">×</button>
       </div>
-      <p class="search-hint" id="searchHint">搜尋全部段別，點結果會切換到該段，只顯示那一段。</p>
+      <p class="search-hint" id="searchHint">搜尋全部段別（也可搜推管長度、管徑），點結果會切換到該段，只顯示那一段。</p>
       <div class="search-results" id="searchResults" aria-live="polite"></div>
     </div>
     <div class="controls-label" id="segmentLabel">選擇段別</div>
@@ -272,7 +277,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
           <button class="btn" id="logoutBtn" type="button">登出</button>
         </div>
       </form>
-      <p class="hint" style="margin:12px 0 0">要修改或刪除既有的井，點該口井卡片上的「編輯」或「刪除」。存檔會直接寫回 Google 試算表。</p>
+      <p class="hint" style="margin:12px 0 0">要修改或刪除既有的井，點該口井卡片上的「編輯」或「刪除」。存檔會直接寫回 Google 試算表。推管長度與管徑依段別固定顯示（AE509~AE510：53.5 m／Ø300 mm、AE509~AE508：55 m／Ø300 mm、AE507~AE508：54.5 m／Ø300 mm），不在試算表欄位內。</p>
     </div>
 
     <div class="toast" id="adminMsg" role="status" aria-live="polite"></div>
@@ -305,7 +310,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
 
   <footer>
     資料來源：Google 試算表「EL 推進井高程資料」（即時同步）<br>
-    設計深度 ＝ 套管頂 EL − 設計管底 EL；實際管底 EL ＝ 套管頂 EL − 實際深度；偏差 ＝ 實際管底 EL − 設計管底 EL
+    設計深度 ＝ 套管頂 EL − 設計管底 EL；實際管底 EL ＝ 套管頂 EL − 實際深度；偏差 ＝ 實際管底 EL − 設計管底 EL<br>坡度 ＝（到達井管底 EL − 推進井管底 EL）÷ 推管長度
   </footer>
 </div>
 
@@ -350,44 +355,183 @@ function segments(){
   return order;
 }
 
-function profileSvg(seg){
-  var W=720,H=230,padT=34,padB=30;
-  var vals=[];
-  seg.wells.forEach(function(w){ vals.push(w.top, w.design, w.top-w.depth); });
-  var hi=Math.max.apply(null,vals)+0.35, lo=Math.min.apply(null,vals)-0.35;
-  function y(v){ return padT + (hi-v)/(hi-lo)*(H-padT-padB); }
-  var n=seg.wells.length;
-  var xs=seg.wells.map(function(w,i){
-    return n===1 ? W/2 : 170 + i*(380/(n-1));
+/* 推管長度與管徑：依段別固定（不在 Google 試算表欄位內） */
+var SEGMENT_PIPE_INFO = {
+  "AE508|AE509": { length: 55,   diameter: 300 },
+  "AE509|AE510": { length: 53.5, diameter: 300 },
+  "AE507|AE508": { length: 54.5, diameter: 300 }
+};
+function pipeInfoForSegment(segment){
+  var codes = String(segment || "").toUpperCase().match(/[A-Z]+\d+/g);
+  if(!codes || codes.length !== 2) return null;
+  return SEGMENT_PIPE_INFO[codes.slice().sort().join("|")] || null;
+}
+function fmtLength(n){ return String(Math.round(n * 10) / 10).replace(/\.0$/, ""); }
+function slopeText(fromEl, toEl, length){
+  if(!length) return "";
+  var v = (toEl - fromEl) / length * 100;
+  return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(2) + "%";
+}
+function launchArrival(wells){
+  var launch = null, arrival = null;
+  wells.forEach(function(w){
+    if(w.role === "推進井" && !launch) launch = w;
+    if(w.role === "到達井" && !arrival) arrival = w;
   });
-  var shaftW = n>2 ? Math.max(44, Math.min(86, (380/(n-1))*0.55)) : 86;
-  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(seg.segment)+' 剖面圖">';
-  for(var g=Math.ceil(lo); g<=Math.floor(hi); g++){
-    s+='<line x1="56" x2="'+(W-24)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--line)" stroke-width="1"/>';
-    s+='<text x="48" y="'+(y(g)+4)+'" text-anchor="end" font-size="12" fill="var(--muted)" class="num">'+g.toFixed(0)+'</text>';
-  }
-  // connecting pipe between bottoms, and design dashed
-  if(n>1){
-    var designPts=seg.wells.map(function(w,i){ return xs[i]+','+y(w.design); }).join(' ');
-    var actualPts=seg.wells.map(function(w,i){ return xs[i]+','+y(w.top-w.depth); }).join(' ');
-    s+='<polyline points="'+designPts+'" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="7 6"/>';
-    s+='<polyline points="'+actualPts+'" fill="none" stroke="var(--orange)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>';
-  } else {
-    var only=seg.wells[0];
-    s+='<line x1="'+(xs[0]-shaftW/2-16)+'" x2="'+(xs[0]+shaftW/2+16)+'" y1="'+y(only.design)+'" y2="'+y(only.design)+'" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="7 6"/>';
-    s+='<line x1="'+(xs[0]-shaftW/2-16)+'" x2="'+(xs[0]+shaftW/2+16)+'" y1="'+y(only.top-only.depth)+'" y2="'+y(only.top-only.depth)+'" stroke="var(--orange)" stroke-width="3.5" stroke-linecap="round"/>';
-  }
-  seg.wells.forEach(function(w,i){
-    var x=xs[i], actual=w.top-w.depth;
-    s+='<rect x="'+(x-shaftW/2)+'" y="'+y(w.top)+'" width="'+shaftW+'" height="'+(y(actual)-y(w.top))+'" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2" rx="4"/>';
-    s+='<line x1="'+(x-shaftW/2-10)+'" x2="'+(x+shaftW/2+10)+'" y1="'+y(w.top)+'" y2="'+y(w.top)+'" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"/>';
-    s+='<text x="'+x+'" y="'+(y(w.top)-10)+'" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">'+esc(w.code)+'</text>';
-    s+='<text x="'+x+'" y="'+(H-8)+'" text-anchor="middle" font-size="12.5" fill="var(--orange)" font-weight="700" class="num">實際 EL '+f3(actual)+'</text>';
-  });
-  s+='</svg>';
-  return s;
+  if(!launch) launch = wells[0];
+  if(!arrival) arrival = wells[wells.length - 1];
+  return { launch: launch, arrival: arrival };
 }
 
+function profileSvg(seg){
+  var W = 480, plotBottom = 322;
+  var pipe = pipeInfoForSegment(seg.segment);
+  var n = seg.wells.length;
+  var plotTop = (pipe && pipe.length) ? 92 : 58;
+  var vals = [];
+  seg.wells.forEach(function(w){ vals.push(w.top, w.design, w.top - w.depth); });
+  var hi = Math.max.apply(null, vals) + 0.45, lo = Math.min.apply(null, vals) - 0.55;
+  var scaleY = (plotBottom - plotTop) / (hi - lo);
+  function y(v){ return plotTop + (hi - v) * scaleY; }
+  var xs = seg.wells.map(function(w, i){
+    if(n === 1) return W / 2;
+    if(n === 2) return i === 0 ? 140 : 340;
+    return 110 + i * (260 / (n - 1));
+  });
+  var shaftW = n > 2 ? 56 : 72;
+  var la = launchArrival(seg.wells);
+  var actualSlope = (pipe && pipe.length && n > 1)
+    ? slopeText(la.launch.top - la.launch.depth, la.arrival.top - la.arrival.depth, pipe.length) : "";
+
+  var title = seg.segment
+    + (pipe ? "，推管長度 " + fmtLength(pipe.length) + " m，管徑 Ø" + pipe.diameter + " mm" : "")
+    + "；" + seg.wells.map(function(w){
+        return w.code + " " + w.role + "：套管頂 EL " + f3(w.top) + " m，設計管底 EL " + f3(w.design)
+          + " m，設計深度 " + f3(w.top - w.design) + " m，實際深度 " + f3(w.depth)
+          + " m，實際管底 EL " + f3(w.top - w.depth) + " m，偏差 " + devText(w);
+      }).join("；");
+
+  var labelBottom = 0;
+  seg.wells.forEach(function(w){ labelBottom = Math.max(labelBottom, y(w.top - w.depth) + 74); });
+  var H = Math.max(340, Math.ceil(labelBottom + 14));
+
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(seg.segment) + ' 剖面圖，含推管長度、管徑與所有高程數據">'
+    + '<title>' + esc(title) + '</title>';
+
+  /* EL 格線 */
+  s += '<text x="32" y="24" text-anchor="end" font-size="12" fill="var(--muted)">EL</text>';
+  for(var g = Math.ceil(lo); g <= Math.floor(hi); g++){
+    s += '<line x1="40" x2="' + (W - 16) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="var(--line)" stroke-width="1"/>';
+    s += '<text x="32" y="' + (y(g) + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)" class="num">' + g.toFixed(0) + '</text>';
+  }
+
+  /* 推管長度尺寸線（圖上方） */
+  if(pipe && pipe.length){
+    var midX = n > 1 ? (xs[0] + xs[n - 1]) / 2 : W / 2;
+    var pillText = "推管長度 " + fmtLength(pipe.length) + " m"
+      + (n === 1 && pipe.diameter ? " · 管徑 Ø" + pipe.diameter + " mm" : "");
+    var pillW = n === 1 && pipe.diameter ? 258 : 184;
+    if(n > 1){
+      var minTopY = Math.min.apply(null, seg.wells.map(function(w){ return y(w.top); }));
+      [xs[0], xs[n - 1]].forEach(function(x){
+        if(minTopY - 48 > 56)
+          s += '<line x1="' + x + '" x2="' + x + '" y1="52" y2="' + (minTopY - 48)
+            + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 4" opacity=".65"/>';
+        s += '<line x1="' + x + '" x2="' + x + '" y1="37" y2="51" stroke="var(--muted)" stroke-width="1.5"/>';
+      });
+      s += '<line x1="' + xs[0] + '" x2="' + xs[n - 1] + '" y1="44" y2="44" stroke="var(--muted)" stroke-width="1.5"/>';
+      s += '<polygon points="' + xs[0] + ',44 ' + (xs[0] + 11) + ',39.5 ' + (xs[0] + 11) + ',48.5" fill="var(--muted)"/>';
+      s += '<polygon points="' + xs[n - 1] + ',44 ' + (xs[n - 1] - 11) + ',39.5 ' + (xs[n - 1] - 11) + ',48.5" fill="var(--muted)"/>';
+    }
+    s += '<rect x="' + (midX - pillW / 2) + '" y="6" width="' + pillW + '" height="28" rx="14" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.2"/>';
+    s += '<text x="' + midX + '" y="25" text-anchor="middle" font-size="15" font-weight="800" fill="var(--teal)" class="num">' + esc(pillText) + '</text>';
+  }
+
+  /* 管體（依管徑比例的帶寬）＋實際管底線 */
+  var bandW = (pipe && pipe.diameter) ? Math.max(8, pipe.diameter / 1000 * scaleY) : 0;
+  function pipeLine(offset, stroke, width, opacity, dash){
+    var pts, extra = "";
+    if(n > 1){
+      pts = seg.wells.map(function(w, i){ return xs[i] + ',' + (y(w.top - w.depth) - offset); }).join(' ');
+      extra = ' stroke-linejoin="round"';
+    } else {
+      var w0 = seg.wells[0], yy = y(w0.top - w0.depth) - offset;
+      pts = (xs[0] - shaftW / 2 - 16) + ',' + yy + ' ' + (xs[0] + shaftW / 2 + 16) + ',' + yy;
+    }
+    return '<polyline points="' + pts + '" fill="none" stroke="' + stroke + '" stroke-width="' + width
+      + '" stroke-linecap="round"' + extra
+      + (opacity ? ' opacity="' + opacity + '"' : '')
+      + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  }
+  if(bandW){
+    s += pipeLine(bandW / 2, 'var(--orange)', bandW.toFixed(1), '.26');
+    s += pipeLine(bandW, 'var(--orange)', '1.5', '.55');
+  }
+  s += pipeLine(0, 'var(--orange)', '3.5');
+
+  /* 井身、套管頂、井內深度標示 */
+  seg.wells.forEach(function(w, i){
+    var x = xs[i], actual = w.top - w.depth, topY = y(w.top), botY = y(actual);
+    var midY = (topY + botY) / 2, off = n > 2 ? 13 : 16, fs = n > 2 ? 12 : 13;
+    s += '<rect x="' + (x - shaftW / 2) + '" y="' + topY + '" width="' + shaftW + '" height="' + (botY - topY)
+      + '" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2" rx="4"/>';
+    s += '<line x1="' + (x - shaftW / 2 - 10) + '" x2="' + (x + shaftW / 2 + 10) + '" y1="' + topY + '" y2="' + topY
+      + '" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"/>';
+    s += '<text transform="rotate(-90 ' + (x - off) + ' ' + midY + ')" x="' + (x - off) + '" y="' + (midY + 4)
+      + '" text-anchor="middle" font-size="' + fs + '" fill="var(--muted)" class="num">設計深度 ' + f3(w.top - w.design) + ' m</text>';
+    s += '<text transform="rotate(-90 ' + (x + off) + ' ' + midY + ')" x="' + (x + off) + '" y="' + (midY + 4)
+      + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="var(--orange)" class="num">實際深度 ' + f3(w.depth) + ' m</text>';
+  });
+
+  /* 設計管底虛線（橫貫井身） */
+  if(n > 1){
+    var dPts = (xs[0] - shaftW / 2) + ',' + y(seg.wells[0].design) + ' '
+      + seg.wells.map(function(w, i){ return xs[i] + ',' + y(w.design); }).join(' ')
+      + ' ' + (xs[n - 1] + shaftW / 2) + ',' + y(seg.wells[n - 1].design);
+    s += '<polyline points="' + dPts + '" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="7 6"/>';
+  } else {
+    var only = seg.wells[0];
+    s += '<line x1="' + (xs[0] - shaftW / 2 - 16) + '" x2="' + (xs[0] + shaftW / 2 + 16)
+      + '" y1="' + y(only.design) + '" y2="' + y(only.design)
+      + '" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="7 6"/>';
+  }
+
+  /* 每口井的全部數據標示：井號／井別／套管頂在上方，設計／實際管底與偏差在下方 */
+  seg.wells.forEach(function(w, i){
+    var x = xs[i], actual = w.top - w.depth, topY = y(w.top), botY = y(actual), d = devCm(w);
+    s += '<text x="' + x + '" y="' + (topY - 28) + '" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">'
+      + esc(w.code) + '<tspan font-size="13" font-weight="600" fill="var(--muted)"> ' + esc(w.role) + '</tspan></text>';
+    s += '<text x="' + x + '" y="' + (topY - 10) + '" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--teal)" class="num">'
+      + (n > 2 ? '套管頂 EL ' + f3(w.top) : '套管頂 EL ' + f3(w.top) + ' m') + '</text>';
+    s += '<text x="' + x + '" y="' + (botY + 22) + '" text-anchor="middle" font-size="13.5" fill="var(--muted)" class="num">'
+      + (n > 2 ? '設計 EL ' + f3(w.design) : '設計管底 EL ' + f3(w.design) + ' m') + '</text>';
+    s += '<text x="' + x + '" y="' + (botY + 42) + '" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--orange)" class="num">'
+      + (n > 2 ? '實際 EL ' + f3(actual) : '實際管底 EL ' + f3(actual) + ' m') + '</text>';
+    var devW = n > 2 ? 88 : 100;
+    s += '<rect x="' + (x - devW / 2) + '" y="' + (botY + 50) + '" width="' + devW + '" height="24" rx="12" fill="'
+      + (d < 0 ? 'var(--warn-soft)' : 'var(--good-soft)') + '"/>';
+    s += '<text x="' + x + '" y="' + (botY + 66) + '" text-anchor="middle" font-size="13.5" font-weight="800" fill="'
+      + (d < 0 ? 'var(--warn)' : 'var(--good)') + '" class="num">偏差 ' + devText(w) + '</text>';
+  });
+
+  /* 管徑標示（貼在管體上方） */
+  if(pipe && pipe.diameter && n > 1){
+    var pMidX = (xs[0] + xs[n - 1]) / 2;
+    var pMidY = (y(seg.wells[0].top - seg.wells[0].depth) + y(seg.wells[n - 1].top - seg.wells[n - 1].depth)) / 2;
+    var diaH = actualSlope ? 44 : 28;
+    var diaY = pMidY - bandW - 10 - diaH;
+    s += '<rect x="' + (pMidX - 64) + '" y="' + diaY + '" width="128" height="' + diaH
+      + '" rx="10" fill="var(--surface)" stroke="var(--orange)" stroke-width="1.2"/>';
+    s += '<text x="' + pMidX + '" y="' + (diaY + (actualSlope ? 19 : 19))
+      + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--orange)" class="num">管徑 Ø' + pipe.diameter + ' mm</text>';
+    if(actualSlope)
+      s += '<text x="' + pMidX + '" y="' + (diaY + 37)
+        + '" text-anchor="middle" font-size="12.5" fill="var(--muted)" class="num">實際坡度 ' + actualSlope + '</text>';
+  }
+
+  s += '</svg>';
+  return s;
+}
 function wellHtml(w){
   var actual=w.top-w.depth, designDepth=w.top-w.design, d=devCm(w);
   return '<article class="well'+(Number(w.row)===highlightRow?" highlight":"")+'" data-well-row="'+w.row+'">'
@@ -423,6 +567,10 @@ function renderChips(segs){
 
 function renderStats(seg){
   document.getElementById("statSegment").textContent = seg ? seg.segment : "—";
+  var segPipe = seg ? pipeInfoForSegment(seg.segment) : null;
+  document.getElementById("statSegmentK").textContent = segPipe
+    ? "目前段別 · 推管 " + fmtLength(segPipe.length) + " m · Ø" + segPipe.diameter + " mm"
+    : "目前段別";
   document.getElementById("statWells").innerHTML = seg ? seg.wells.length + ' <small>口井</small>' : "—";
   var worst=null;
   if(seg){
@@ -470,11 +618,27 @@ function render(){
     return ra-rb;
   });
   var displaySeg={ segment:selected.segment, wells:wells };
+  var pipe=pipeInfoForSegment(displaySeg.segment);
   var html='<section class="seg"><div class="seg-head"><h2 class="num">'+esc(displaySeg.segment)+'</h2>'
     +'<span class="flow">推進井 → 到達井</span></div>';
+  if(pipe){
+    var la=launchArrival(wells);
+    html+='<div class="pipe-info">'
+      +'<span class="pipe-pill">推管長度 <strong class="num">'+fmtLength(pipe.length)+' m</strong></span>'
+      +'<span class="pipe-pill dia">管徑 <strong class="num">Ø'+pipe.diameter+' mm</strong></span>';
+    if(pipe.length && wells.length>1 && la.launch!==la.arrival){
+      html+='<span class="pipe-pill" title="推進井到到達井">設計坡度 <strong class="num">'
+        +slopeText(la.launch.design,la.arrival.design,pipe.length)+'</strong></span>'
+        +'<span class="pipe-pill" title="推進井到到達井">實際坡度 <strong class="num">'
+        +slopeText(la.launch.top-la.launch.depth,la.arrival.top-la.arrival.depth,pipe.length)+'</strong></span>';
+    }
+    html+='</div>';
+  }
   html+='<div class="profile">'+profileSvg(displaySeg)+'</div>'
     +'<div class="legend"><span><i class="sw dash"></i>設計管底 EL</span>'
-    +'<span><i class="sw"></i>實際管底 EL</span><span>左側數字為 EL 高程（m）</span></div>';
+    +'<span><i class="sw"></i>實際管底 EL</span>'
+    +(pipe&&pipe.diameter?'<span><i class="sw pipe"></i>管體（管徑 Ø'+pipe.diameter+' mm）</span>':"")
+    +'<span>左側數字為 EL 高程（m）</span></div>';
   html+='<div class="wells">'+wells.map(wellHtml).join("")+'</div></section>';
   document.getElementById("segments").innerHTML=html;
   renderSearchResults();
@@ -496,9 +660,11 @@ function searchTokens(){
 }
 function rowMatchesSearch(r,tokens,includeSegment){
   var w=toWell(r);
+  var pipe=pipeInfoForSegment(r.segment);
   var fields=[r.well,r.type,
     w.top.toFixed(3),w.design.toFixed(3),w.depth.toFixed(3),
     (w.top-w.depth).toFixed(3),devCm(w).toFixed(1)];
+  if(pipe) fields.push(fmtLength(pipe.length),String(pipe.diameter),"Ø"+pipe.diameter,"推管長度","管徑");
   if(includeSegment) fields.push(r.segment);
   var hay=normalizeSearch(fields.join(" "));
   return tokens.every(function(t){ return hay.indexOf(t)!==-1; });
@@ -531,11 +697,12 @@ function renderSearchResults(){
   var html='<div class="search-count">找到 '+matches.length+' 筆，點一筆查看該段'
     +(matches.length>shown.length?'（只顯示前 '+shown.length+' 筆，請再縮小關鍵字）':"")+'</div>';
   html+=shown.map(function(r){
-    var w=toWell(r), d=devCm(w);
+    var w=toWell(r), d=devCm(w), pipe=pipeInfoForSegment(r.segment);
     return '<button type="button" class="search-result num" data-search-row="'+r.row+'">'
       +'<span class="code">'+highlightText(r.well)+'</span>'
       +'<span class="role'+(r.type==="到達井"?" arrive":"")+'">'+highlightText(r.type)+'</span>'
-      +'<span class="meta">'+highlightText(r.segment)+'</span>'
+      +'<span class="meta">'+highlightText(r.segment)
+      +(pipe?' · 推管 '+fmtLength(pipe.length)+' m · Ø'+pipe.diameter+' mm':"")+'</span>'
       +'<span class="dev '+(d<0?"neg":"pos")+'">'+devText(w)+'</span></button>';
   }).join("");
   searchResultsEl.innerHTML=html;
@@ -815,11 +982,11 @@ function currentSegmentName(){
 }
 function exportRows(){
   var segName=currentSegmentName();
-  var out=[["區段","井別","井號","套管頂 EL(m)","設計管底 EL(m)","設計深度(m)","實際深度(m)","實際管底 EL(m)","偏差(cm)"]];
+  var out=[["區段","推管長度(m)","管徑(mm)","井別","井號","套管頂 EL(m)","設計管底 EL(m)","設計深度(m)","實際深度(m)","實際管底 EL(m)","偏差(cm)"]];
   rowsData.forEach(function(r){
     if(r.segment!==segName) return;
-    var w=toWell(r);
-    out.push([r.segment,r.type,r.well,w.top.toFixed(3),w.design.toFixed(3),
+    var w=toWell(r), pipe=pipeInfoForSegment(r.segment);
+    out.push([r.segment,pipe?fmtLength(pipe.length):"",pipe?pipe.diameter:"",r.type,r.well,w.top.toFixed(3),w.design.toFixed(3),
       (w.top-w.design).toFixed(3),w.depth.toFixed(3),(w.top-w.depth).toFixed(3),devCm(w).toFixed(1)]);
   });
   return out;
