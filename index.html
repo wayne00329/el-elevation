@@ -271,19 +271,12 @@ body.print-open{overflow:hidden}
 .print-table td.dev-neg{color:var(--warn);font-weight:800;background:var(--warn-soft)}
 .print-table td.dev-pos{color:var(--good);font-weight:800;background:var(--good-soft)}
 .print-table td.merged{text-align:center;font-weight:700}
-.sheet-notes{margin-top:14px;font-size:13px;color:var(--muted)}
-.sheet-notes .note-line{border-bottom:1px solid var(--line);height:24px}
-.sheet-notes .note-line:first-child{display:flex;align-items:flex-end;gap:8px}
-.sheet-foot{margin-top:auto;padding-top:10px;display:flex;gap:14px;flex-wrap:wrap;
-  color:var(--muted);font-size:12px;line-height:1.6}
-.sheet-foot .page-no{margin-left:auto;white-space:nowrap}
 #printOverlay[data-orient="landscape"] .sheet-main{flex-direction:row;align-items:flex-start;gap:8mm}
 #printOverlay[data-orient="landscape"] .sheet-chart-wrap{flex:0 0 57%}
 #printOverlay[data-orient="landscape"] .sheet-chart{max-width:none}
 #printOverlay[data-orient="landscape"] .print-table{flex:1}
-#printOverlay[data-orient="landscape"] .sheet-notes{margin-top:10px}
 @media print{
-  @page{size:A4 portrait;margin:12mm}
+  @page{size:A4 portrait;margin:0}
   html,body{background:#fff!important}
   body{padding:0!important;overflow:visible!important}
   body>.wrap{display:none!important}
@@ -292,9 +285,9 @@ body.print-open{overflow:hidden}
   .print-scroll{overflow:visible!important;padding:0!important}
   #printStageWrap{width:auto!important;height:auto!important;margin:0!important}
   #printStage{transform:none!important;display:block!important;width:auto!important}
-  .print-sheet{width:auto!important;min-height:269mm;padding:0!important;box-shadow:none!important;
+  .print-sheet{width:auto!important;min-height:296mm;padding:12mm!important;box-shadow:none!important;
     page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
-  #printOverlay[data-orient="landscape"] .print-sheet{min-height:182mm}
+  #printOverlay[data-orient="landscape"] .print-sheet{min-height:209mm}
   .print-sheet:last-child{page-break-after:auto;break-after:auto}
   .print-sheet,.print-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -465,13 +458,13 @@ body.print-open{overflow:hidden}
     <span class="spacer"></span>
     <button class="btn primary" id="doPrintBtn" type="button">列印／存成 PDF</button>
     <button class="btn" id="closePrintBtn" type="button">關閉</button>
-    <p class="print-hint">每段一張 A4。按「列印／存成 PDF」後，在列印視窗確認紙張選 A4；若列印視窗沒有跳出，請用瀏覽器開啟本頁再列印。</p>
+    <p class="print-hint">每段一張 A4。按「列印／存成 PDF」後，在列印視窗確認紙張選 A4；若紙上仍出現日期、網址或頁碼，請在列印視窗取消勾選「頁首和頁尾」。若列印視窗沒有跳出，請用瀏覽器開啟本頁再列印。</p>
   </div>
   <div class="print-scroll" id="printScroll">
     <div id="printStageWrap"><div id="printStage"></div></div>
   </div>
 </div>
-<style id="printPageStyle">@page{size:A4 portrait;margin:12mm}</style>
+<style id="printPageStyle">@page{size:A4 portrait;margin:0}</style>
 
 <script>
 var API_URL = "https://script.google.com/macros/s/AKfycbxNfN6irFLuY3QMk010n3XMUWuxwwuBaUNlBp0cFp5_uIpH8ZLD4t_PLMXFZCcixes3Gg/exec";
@@ -1583,10 +1576,6 @@ function printSheetHtml(seg, index, total){
     +(pipe&&pipe.diameter?'<span><i class="sw pipe"></i>管體（管徑 Ø'+pipe.diameter+' mm）</span>':"")
     +'<span>左側數字為 EL 高程（m）</span></div></div>'
     +table+'</div>'
-    +'<div class="sheet-notes"><div class="note-line"><span>備註：</span></div><div class="note-line"></div></div>'
-    +'<div class="sheet-foot"><span>資料來源：Google 試算表「EL 推進井高程資料」（即時同步）</span>'
-    +'<span>設計深度 ＝ 套管頂 EL − 設計管底 EL；實際管底 EL ＝ 套管頂 EL − 實際深度；偏差 ＝ 實際管底 EL − 設計管底 EL；坡度 ＝（到達井管底 EL − 推進井管底 EL）÷ 推管長度</span>'
-    +'<span class="page-no num">第 '+(index+1)+' / '+total+' 頁</span></div>'
     +'</section>';
 }
 
@@ -1602,7 +1591,7 @@ function buildPrintSheets(){
   }
   printOverlay.setAttribute("data-orient", printOrient);
   document.getElementById("printPageStyle").textContent=
-    "@page{size:A4 "+printOrient+";margin:12mm}";
+    "@page{size:A4 "+printOrient+";margin:0}";
   printOverlay.querySelectorAll("[data-print-scope]").forEach(function(b){
     b.setAttribute("aria-pressed", b.getAttribute("data-print-scope")===printScope ? "true":"false");
   });
