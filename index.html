@@ -1575,7 +1575,7 @@ function printSheetHtml(seg, index, total){
   return '<section class="print-sheet" aria-label="'+esc(seg.segment)+' A4 列印圖表">'
     +'<div class="sheet-top"><div><h2>EL 推進井高程表</h2>'
     +'<div class="sheet-seg num">'+esc(seg.segment)+' <span style="font-size:14px;color:var(--muted);font-weight:600">推進井 → 到達井</span></div></div>'
-    +'<div class="sheet-meta num">列印日期 '+stamp()+'<br>'+esc(syncBadge.textContent)+'<br>單位：m，偏差 cm，管徑 mm</div></div>'
+    +'<div class="sheet-meta num">單位：m，偏差 cm，管徑 mm</div></div>'
     +(pills?'<div class="sheet-pills">'+pills+'</div>':"")
     +'<div class="sheet-main"><div class="sheet-chart-wrap"><div class="sheet-chart">'+profileSvg(displaySeg)+'</div>'
     +'<div class="sheet-legend"><span><i class="sw dash"></i>設計管底 EL</span>'
