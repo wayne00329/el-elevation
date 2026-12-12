@@ -56,22 +56,21 @@ h1{font-size:clamp(26px,6vw,36px);margin:0 0 4px;letter-spacing:.01em}
 .notice .refresh .msg{font-size:13.5px;color:var(--warn);font-weight:600}
 
 /* stats */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stats{display:grid;grid-template-columns:1.35fr .85fr 1.1fr;gap:10px;margin-top:14px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
 .stat .v{font-size:24px;font-weight:800;line-height:1.15}
 .stat .v small{font-size:13px;font-weight:600;color:var(--muted)}
+.stat .v.segment-name{font-size:20px;overflow-wrap:anywhere}
 .stat .k{font-size:13px;color:var(--muted);margin-top:2px}
 .stat.hot .v{color:var(--orange)}
-@media(max-width:520px){.stats{grid-template-columns:1fr 1fr 1fr;gap:8px}.stat{padding:11px 12px}.stat .v{font-size:19px}}
+@media(max-width:520px){.stats{grid-template-columns:1.35fr .8fr 1.05fr;gap:8px}.stat{padding:11px 12px}.stat .v{font-size:19px}.stat .v.segment-name{font-size:16px}}
 
 /* controls */
 .controls{margin-top:22px;display:flex;flex-direction:column;gap:10px}
-.search{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);
-  background:var(--surface);font-size:16px;outline:none}
-.search:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+.controls-label{font-size:15px;font-weight:800}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
-  font-weight:600;font-size:14.5px}
+.chip{min-height:44px;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
+  font-weight:700;font-size:15px}
 .chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 @media (prefers-color-scheme:dark){.chip[aria-pressed="true"]{color:#06222a}}
 
@@ -166,7 +165,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
     <span class="badge sync num" id="syncBadge">同步中…</span>
   </div>
   <h1>EL 推進井高程表</h1>
-  <p class="sub">推進井與到達井的套管頂 EL、設計／實際管底 EL 與深度，含設計／實際偏差。單位：公尺（m），偏差以公分（cm）計。</p>
+  <p class="sub">選擇段別，只顯示該段的推進井與到達井：套管頂 EL、設計／實際管底 EL 與深度，含偏差。單位：公尺（m），偏差以公分（cm）計。</p>
 
   <section class="notice" aria-label="同步方式說明">
     <div class="ic" aria-hidden="true">
@@ -184,18 +183,18 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
   </section>
 
   <div class="stats num">
-    <div class="stat"><div class="v" id="statSegs">—</div><div class="k">推進區間</div></div>
-    <div class="stat"><div class="v" id="statWells">—</div><div class="k">推進井＋到達井</div></div>
-    <div class="stat hot"><div class="v" id="statDev">—</div><div class="k" id="statDevK">最大偏差</div></div>
+    <div class="stat"><div class="v segment-name" id="statSegment">—</div><div class="k">目前段別</div></div>
+    <div class="stat"><div class="v" id="statWells">—</div><div class="k">本段井數</div></div>
+    <div class="stat hot"><div class="v" id="statDev">—</div><div class="k" id="statDevK">本段最大偏差</div></div>
   </div>
 
   <div class="controls">
-    <input class="search" id="search" type="search" placeholder="搜尋井號，例如 AE509" aria-label="搜尋井號">
-    <div class="chips" id="chips" role="group" aria-label="依區段篩選"></div>
+    <div class="controls-label" id="segmentLabel">選擇段別</div>
+    <div class="chips" id="chips" role="group" aria-labelledby="segmentLabel"></div>
   </div>
 
   <main id="segments"></main>
-  <div class="empty" id="empty">找不到符合的井，換個井號或區段試試。</div>
+  <div class="empty" id="empty">目前沒有可顯示的段別資料。</div>
 
   <section class="panel" id="adminPanel" aria-label="管理員編輯">
     <h2>管理員編輯</h2>
@@ -258,10 +257,10 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
 
   <section class="panel" aria-label="匯出">
     <h2>帶走這份資料</h2>
-    <p class="hint">複製整表可以貼到 LINE 或 Excel；CSV 可以用 Excel 開啟。匯出的是目前畫面上這一份最新資料。</p>
+    <p class="hint">只匯出目前選擇的段別。複製後可以貼到 LINE 或 Excel；CSV 可以用 Excel 開啟。</p>
     <div class="actions">
-      <button class="btn primary" id="copyBtn" type="button">複製整表</button>
-      <button class="btn" id="csvBtn" type="button">下載 CSV</button>
+      <button class="btn primary" id="copyBtn" type="button">複製本段資料</button>
+      <button class="btn" id="csvBtn" type="button">下載本段 CSV</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </section>
@@ -286,7 +285,7 @@ var FALLBACK_ROWS = [
 ];
 
 var rowsData = FALLBACK_ROWS.slice();
-var activeSeg = "全部", query = "";
+var activeSeg = null;
 var adminPassword = null, editingRow = null, lastFetchAt = 0;
 
 function esc(s){
@@ -372,63 +371,72 @@ function wellHtml(w){
 
 var chipsEl=document.getElementById("chips");
 function renderChips(segs){
-  var names=["全部"].concat(segs.map(function(s){ return s.segment; }));
-  if(names.indexOf(activeSeg)<0) activeSeg="全部";
   chipsEl.innerHTML="";
-  names.forEach(function(name){
+  segs.forEach(function(seg){
     var b=document.createElement("button");
-    b.type="button"; b.className="chip num"; b.textContent=name;
-    b.setAttribute("aria-pressed", name===activeSeg ? "true":"false");
-    b.addEventListener("click",function(){ activeSeg=name; render(); });
+    b.type="button"; b.className="chip num"; b.textContent=seg.segment;
+    b.setAttribute("aria-pressed", seg.segment===activeSeg ? "true":"false");
+    b.addEventListener("click",function(){ activeSeg=seg.segment; render(); });
     chipsEl.appendChild(b);
   });
 }
 
-function renderStats(segs){
-  document.getElementById("statSegs").innerHTML = segs.length + ' <small>段</small>';
-  document.getElementById("statWells").innerHTML = rowsData.length + ' <small>口井</small>';
+function renderStats(seg){
+  document.getElementById("statSegment").textContent = seg ? seg.segment : "—";
+  document.getElementById("statWells").innerHTML = seg ? seg.wells.length + ' <small>口井</small>' : "—";
   var worst=null;
-  rowsData.forEach(function(r){
-    var w=toWell(r), d=devCm(w);
-    if(!worst || Math.abs(d)>Math.abs(worst.d)) worst={ d:d, code:w.code };
-  });
+  if(seg){
+    seg.wells.forEach(function(w){
+      var d=devCm(w);
+      if(!worst || Math.abs(d)>Math.abs(worst.d)) worst={ d:d, code:w.code };
+    });
+  }
   if(worst){
     document.getElementById("statDev").innerHTML =
       (worst.d>0?"+":worst.d<0?"−":"±") + Math.abs(worst.d).toFixed(1) + ' <small>cm</small>';
-    document.getElementById("statDevK").textContent = "最大偏差（"+worst.code+"）";
+    document.getElementById("statDevK").textContent = "本段最大偏差（"+worst.code+"）";
   } else {
     document.getElementById("statDev").textContent="—";
-    document.getElementById("statDevK").textContent="最大偏差";
+    document.getElementById("statDevK").textContent="本段最大偏差";
   }
 }
 
 function render(){
   var segs=segments();
-  renderStats(segs);
+  var selected=null;
+  segs.forEach(function(seg){ if(seg.segment===activeSeg) selected=seg; });
+  if(!selected && segs.length){
+    selected=segs[0];
+    activeSeg=selected.segment;
+  }
+  if(!segs.length) activeSeg=null;
+  renderStats(selected);
   renderChips(segs);
-  var html="", shown=0;
-  segs.forEach(function(seg){
-    if(activeSeg!=="全部" && seg.segment!==activeSeg) return;
-    var wells=seg.wells.filter(function(w){
-      return !query || String(w.code).toUpperCase().indexOf(query)>-1
-        || String(seg.segment).toUpperCase().indexOf(query)>-1;
-    });
-    if(!wells.length) return;
-    shown+=wells.length;
-    html+='<section class="seg"><div class="seg-head"><h2 class="num">'+esc(seg.segment)+'</h2>'
-      +'<span class="flow">推進井 → 到達井</span></div>';
-    html+='<div class="profile">'+profileSvg(seg)+'</div>'
-      +'<div class="legend"><span><i class="sw dash"></i>設計管底 EL</span>'
-      +'<span><i class="sw"></i>實際管底 EL</span><span>左側數字為 EL 高程（m）</span></div>';
-    html+='<div class="wells">'+wells.map(wellHtml).join("")+'</div></section>';
-  });
-  document.getElementById("segments").innerHTML=html;
-  document.getElementById("empty").style.display=shown? "none":"block";
-}
 
-document.getElementById("search").addEventListener("input",function(e){
-  query=e.target.value.trim().toUpperCase(); render();
-});
+  var emptyEl=document.getElementById("empty");
+  if(!selected){
+    document.getElementById("segments").innerHTML="";
+    emptyEl.textContent="目前沒有可顯示的段別資料。";
+    emptyEl.style.display="block";
+    return;
+  }
+  emptyEl.style.display="none";
+
+  var roleRank={ "推進井":0, "到達井":1 };
+  var wells=selected.wells.slice().sort(function(a,b){
+    var ra=roleRank[a.role]==null?2:roleRank[a.role];
+    var rb=roleRank[b.role]==null?2:roleRank[b.role];
+    return ra-rb;
+  });
+  var displaySeg={ segment:selected.segment, wells:wells };
+  var html='<section class="seg"><div class="seg-head"><h2 class="num">'+esc(displaySeg.segment)+'</h2>'
+    +'<span class="flow">推進井 → 到達井</span></div>';
+  html+='<div class="profile">'+profileSvg(displaySeg)+'</div>'
+    +'<div class="legend"><span><i class="sw dash"></i>設計管底 EL</span>'
+    +'<span><i class="sw"></i>實際管底 EL</span><span>左側數字為 EL 高程（m）</span></div>';
+  html+='<div class="wells">'+wells.map(wellHtml).join("")+'</div></section>';
+  document.getElementById("segments").innerHTML=html;
+}
 
 /* ---------- 即時同步 ---------- */
 var syncBadge=document.getElementById("syncBadge");
@@ -474,9 +482,10 @@ function postData(payload){
     body:JSON.stringify(payload)
   }).then(function(r){ return r.json(); });
 }
-function handleWriteResult(res, okText){
+function handleWriteResult(res, okText, preferredSeg){
   if(res && res.ok && Array.isArray(res.rows)){
     rowsData=res.rows;
+    if(preferredSeg) activeSeg=preferredSeg;
     lastFetchAt=Date.now();
     var now=new Date();
     setBadge("已同步 "+pad2(now.getHours())+":"+pad2(now.getMinutes())+":"+pad2(now.getSeconds()),"live");
@@ -507,6 +516,7 @@ document.getElementById("loginForm").addEventListener("submit",function(e){
         document.body.classList.add("admin");
         document.getElementById("loginBox").classList.add("hidden");
         document.getElementById("editorBox").classList.remove("hidden");
+        resetForm();
         document.getElementById("adminPw").value="";
         showAdminMsg("已登入管理員，可以新增、修改、刪除資料。",false);
         render();
@@ -522,9 +532,10 @@ document.getElementById("loginForm").addEventListener("submit",function(e){
 
 function resetForm(){
   editingRow=null;
-  ["fSegment","fWell","fTop","fDesign","fDepth"].forEach(function(id){
+  ["fWell","fTop","fDesign","fDepth"].forEach(function(id){
     document.getElementById(id).value="";
   });
+  document.getElementById("fSegment").value=activeSeg || "";
   document.getElementById("fType").value="推進井";
   document.getElementById("editorTitle").textContent="新增一口井";
   document.getElementById("saveBtn").textContent="新增";
@@ -574,7 +585,7 @@ document.getElementById("editForm").addEventListener("submit",function(e){
     .then(function(res){
       if(handleWriteResult(res, isEdit
         ? "已儲存修改。其他人重新整理頁面就會看到最新資料。"
-        : "已新增。其他人重新整理頁面就會看到最新資料。")){
+        : "已新增。其他人重新整理頁面就會看到最新資料。", record.segment)){
         resetForm();
       }
     })
@@ -625,7 +636,7 @@ document.getElementById("segments").addEventListener("click",function(e){
     btn.disabled=true; btn.textContent="刪除中…";
     postData({ action:"delete", password:adminPassword, row:rowNum })
       .then(function(res){
-        if(handleWriteResult(res,"已刪除 "+rec.well+"（"+rec.segment+"）。") && editingRow===rowNum){
+        if(handleWriteResult(res,"已刪除 "+rec.well+"（"+rec.segment+"）。", rec.segment) && editingRow===rowNum){
           resetForm();
         }
       })
@@ -656,9 +667,18 @@ function calc(){
 calc();
 
 /* ---------- 匯出 ---------- */
+function currentSegmentName(){
+  var segs=segments(), found=null;
+  segs.forEach(function(seg){ if(seg.segment===activeSeg) found=seg; });
+  if(!found && segs.length) found=segs[0];
+  if(found) activeSeg=found.segment;
+  return found ? found.segment : null;
+}
 function exportRows(){
+  var segName=currentSegmentName();
   var out=[["區段","井別","井號","套管頂 EL(m)","設計管底 EL(m)","設計深度(m)","實際深度(m)","實際管底 EL(m)","偏差(cm)"]];
   rowsData.forEach(function(r){
+    if(r.segment!==segName) return;
     var w=toWell(r);
     out.push([r.segment,r.type,r.well,w.top.toFixed(3),w.design.toFixed(3),
       (w.top-w.design).toFixed(3),w.depth.toFixed(3),(w.top-w.depth).toFixed(3),devCm(w).toFixed(1)]);
@@ -672,9 +692,11 @@ function stamp(){
 }
 var toast=document.getElementById("toast");
 document.getElementById("copyBtn").addEventListener("click",function(){
-  var text="EL 推進井高程表（即時同步版，匯出於 "+stamp()+"）\n"
+  var segName=currentSegmentName();
+  if(!segName){ toast.textContent="目前沒有可複製的段別資料。"; return; }
+  var text="EL 推進井高程表（"+segName+"，匯出於 "+stamp()+"）\n"
     + exportRows().map(function(r){return r.join("\t");}).join("\n");
-  function done(){ toast.textContent="已複製整表，貼到 LINE 或 Excel 就好。"; }
+  function done(){ toast.textContent="已複製本段資料，貼到 LINE 或 Excel 就好。"; }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done,function(){ fallback(); });
   } else fallback();
@@ -688,14 +710,16 @@ document.getElementById("copyBtn").addEventListener("click",function(){
   }
 });
 document.getElementById("csvBtn").addEventListener("click",function(){
+  var segName=currentSegmentName();
+  if(!segName){ toast.textContent="目前沒有可下載的段別資料。"; return; }
   var csv="\ufeff"+exportRows().map(function(r){return r.join(",");}).join("\r\n");
   var a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   var n=new Date();
-  a.download="EL推進井高程表-"+n.getFullYear()+"-"+pad2(n.getMonth()+1)+"-"+pad2(n.getDate())+".csv";
+  a.download="EL推進井高程表-"+segName.replace(/[^A-Za-z0-9_-]/g,"-")+"-"+n.getFullYear()+"-"+pad2(n.getMonth()+1)+"-"+pad2(n.getDate())+".csv";
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-  toast.textContent="CSV 已下載。";
+  toast.textContent="本段 CSV 已下載。";
 });
 
 /* 先顯示快照，再抓即時資料取代 */
