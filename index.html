@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>EL 推進井高程表（即時同步版）</title>
-<meta name="description" content="推進井、到達井高程即時同步版：公開唯讀，管理員登入後可編輯，含套管頂 EL、管底 EL、深度與偏差。">
+<meta name="description" content="推進井、到達井高程即時同步版：公開唯讀，關鍵字搜尋井號與段別，管理員登入後可編輯，含套管頂 EL、管底 EL、深度與偏差。">
 <style>
 :root{
   --bg:#eef2f4; --surface:#ffffff; --surface2:#f4f7f8; --ink:#14232b; --muted:#5b6f79;
@@ -73,6 +73,33 @@ h1{font-size:clamp(26px,6vw,36px);margin:0 0 4px;letter-spacing:.01em}
   font-weight:700;font-size:15px}
 .chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 @media (prefers-color-scheme:dark){.chip[aria-pressed="true"]{color:#06222a}}
+
+/* keyword search */
+.search-wrap{display:flex;flex-direction:column;gap:8px}
+.search-box{position:relative}
+.search-box>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search-box input{width:100%;min-height:52px;padding:11px 46px 11px 42px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);font-size:16px;outline:none;box-shadow:var(--shadow)}
+.search-box input:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+.search-box input::placeholder{color:var(--muted)}
+.search-box input::-webkit-search-cancel-button{display:none}
+.clear-search{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:40px;
+  border:none;border-radius:999px;background:transparent;color:var(--muted);font-size:20px;line-height:1}
+.clear-search:active{background:var(--surface2)}
+.search-hint{margin:0;color:var(--muted);font-size:13.5px}
+.search-results{display:flex;flex-direction:column;gap:8px}
+.search-results:empty{display:none}
+.search-count{font-size:13.5px;color:var(--muted);font-weight:600}
+.search-result{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;text-align:left;min-height:52px;
+  padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.search-result:active{transform:translateY(1px)}
+.search-result .code{font-size:17px;font-weight:800}
+.search-result .meta{color:var(--muted);font-size:13.5px}
+.search-result mark{background:var(--orange-soft);color:inherit;border-radius:3px;padding:0 1px}
+.search-empty{padding:16px;border:1px dashed var(--line);border-radius:12px;background:var(--surface);
+  color:var(--muted);text-align:center;font-size:14.5px}
+.search-tag{font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--orange-soft);color:var(--orange)}
+.well.highlight{background:var(--teal-soft);box-shadow:inset 0 0 0 2px var(--teal)}
 
 /* segment cards */
 .seg{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;
@@ -165,7 +192,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
     <span class="badge sync num" id="syncBadge">同步中…</span>
   </div>
   <h1>EL 推進井高程表</h1>
-  <p class="sub">選擇段別，只顯示該段的推進井與到達井：套管頂 EL、設計／實際管底 EL 與深度，含偏差。單位：公尺（m），偏差以公分（cm）計。</p>
+  <p class="sub">搜尋井號或選擇段別，只顯示該段的推進井與到達井：套管頂 EL、設計／實際管底 EL 與深度，含偏差。單位：公尺（m），偏差以公分（cm）計。</p>
 
   <section class="notice" aria-label="同步方式說明">
     <div class="ic" aria-hidden="true">
@@ -189,6 +216,17 @@ footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;lin
   </div>
 
   <div class="controls">
+    <div class="search-wrap">
+      <label class="controls-label" for="searchInput">關鍵字搜尋</label>
+      <div class="search-box">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="searchInput" class="num" type="search" inputmode="search" autocomplete="off"
+          placeholder="輸入井號、段別或井別，例如 AE508" aria-describedby="searchHint">
+        <button class="clear-search hidden" id="clearSearchBtn" type="button" aria-label="清除搜尋">×</button>
+      </div>
+      <p class="search-hint" id="searchHint">搜尋全部段別，點結果會切換到該段，只顯示那一段。</p>
+      <div class="search-results" id="searchResults" aria-live="polite"></div>
+    </div>
     <div class="controls-label" id="segmentLabel">選擇段別</div>
     <div class="chips" id="chips" role="group" aria-labelledby="segmentLabel"></div>
   </div>
@@ -287,6 +325,7 @@ var FALLBACK_ROWS = [
 var rowsData = FALLBACK_ROWS.slice();
 var activeSeg = null;
 var adminPassword = null, editingRow = null, lastFetchAt = 0;
+var searchQuery = "", highlightRow = null;
 
 function esc(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -351,9 +390,10 @@ function profileSvg(seg){
 
 function wellHtml(w){
   var actual=w.top-w.depth, designDepth=w.top-w.design, d=devCm(w);
-  return '<article class="well">'
+  return '<article class="well'+(Number(w.row)===highlightRow?" highlight":"")+'" data-well-row="'+w.row+'">'
     +'<div class="well-top"><span class="well-code">'+esc(w.code)+'</span>'
     +'<span class="role'+(w.role==="到達井"?" arrive":"")+'">'+esc(w.role)+'</span>'
+    +(Number(w.row)===highlightRow?'<span class="search-tag">搜尋結果</span>':"")
     +'<span class="dev num '+(d<0?"neg":"pos")+'" title="實際管底 EL 與設計管底 EL 之差">'+devText(w)+'</span></div>'
     +'<div class="metrics num">'
     +'<div class="metric"><div class="k">套管頂 EL</div><div class="v">'+f3(w.top)+' <small>m</small></div></div>'
@@ -376,7 +416,7 @@ function renderChips(segs){
     var b=document.createElement("button");
     b.type="button"; b.className="chip num"; b.textContent=seg.segment;
     b.setAttribute("aria-pressed", seg.segment===activeSeg ? "true":"false");
-    b.addEventListener("click",function(){ activeSeg=seg.segment; render(); });
+    b.addEventListener("click",function(){ activeSeg=seg.segment; highlightRow=null; render(); });
     chipsEl.appendChild(b);
   });
 }
@@ -418,6 +458,7 @@ function render(){
     document.getElementById("segments").innerHTML="";
     emptyEl.textContent="目前沒有可顯示的段別資料。";
     emptyEl.style.display="block";
+    renderSearchResults();
     return;
   }
   emptyEl.style.display="none";
@@ -436,7 +477,105 @@ function render(){
     +'<span><i class="sw"></i>實際管底 EL</span><span>左側數字為 EL 高程（m）</span></div>';
   html+='<div class="wells">'+wells.map(wellHtml).join("")+'</div></section>';
   document.getElementById("segments").innerHTML=html;
+  renderSearchResults();
 }
+
+/* ---------- 關鍵字搜尋 ---------- */
+var searchInput=document.getElementById("searchInput");
+var searchResultsEl=document.getElementById("searchResults");
+var clearSearchBtn=document.getElementById("clearSearchBtn");
+
+function normalizeSearch(s){
+  return String(s == null ? "" : s).toLowerCase()
+    .replace(/[！-～]/g,function(c){ return String.fromCharCode(c.charCodeAt(0)-0xfee0); })
+    .replace(/[\s~〜\-–—_\/−]/g,"");
+}
+function searchTokens(){
+  return searchQuery.trim().split(/\s+/).map(normalizeSearch)
+    .filter(function(t){ return t.length>0; });
+}
+function rowMatchesSearch(r,tokens,includeSegment){
+  var w=toWell(r);
+  var fields=[r.well,r.type,
+    w.top.toFixed(3),w.design.toFixed(3),w.depth.toFixed(3),
+    (w.top-w.depth).toFixed(3),devCm(w).toFixed(1)];
+  if(includeSegment) fields.push(r.segment);
+  var hay=normalizeSearch(fields.join(" "));
+  return tokens.every(function(t){ return hay.indexOf(t)!==-1; });
+}
+function highlightText(text){
+  var out=esc(text);
+  searchQuery.trim().split(/\s+/).filter(Boolean)
+    .sort(function(a,b){ return b.length-a.length; })
+    .forEach(function(t){
+      if(!/[0-9A-Za-z\u4e00-\u9fff]/.test(t)) return;
+      var re=new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
+      out=out.replace(re,"<mark>$&</mark>");
+    });
+  return out;
+}
+function renderSearchResults(){
+  var tokens=searchTokens();
+  clearSearchBtn.classList.toggle("hidden",!searchQuery);
+  if(!tokens.length){ searchResultsEl.innerHTML=""; return; }
+  /* 先找井號／井別本身符合的；找不到才用段別比對（例如搜尋 AE507~AE508） */
+  var matches=rowsData.filter(function(r){ return rowMatchesSearch(r,tokens,false); });
+  if(!matches.length)
+    matches=rowsData.filter(function(r){ return rowMatchesSearch(r,tokens,true); });
+  if(!matches.length){
+    searchResultsEl.innerHTML='<div class="search-empty">找不到符合「'
+      +esc(searchQuery.trim())+'」的資料，換個井號或段別試試。</div>';
+    return;
+  }
+  var shown=matches.slice(0,30);
+  var html='<div class="search-count">找到 '+matches.length+' 筆，點一筆查看該段'
+    +(matches.length>shown.length?'（只顯示前 '+shown.length+' 筆，請再縮小關鍵字）':"")+'</div>';
+  html+=shown.map(function(r){
+    var w=toWell(r), d=devCm(w);
+    return '<button type="button" class="search-result num" data-search-row="'+r.row+'">'
+      +'<span class="code">'+highlightText(r.well)+'</span>'
+      +'<span class="role'+(r.type==="到達井"?" arrive":"")+'">'+highlightText(r.type)+'</span>'
+      +'<span class="meta">'+highlightText(r.segment)+'</span>'
+      +'<span class="dev '+(d<0?"neg":"pos")+'">'+devText(w)+'</span></button>';
+  }).join("");
+  searchResultsEl.innerHTML=html;
+}
+function clearSearch(){
+  searchQuery="";
+  searchInput.value="";
+  highlightRow=null;
+  render();
+}
+searchInput.addEventListener("input",function(){
+  searchQuery=searchInput.value;
+  renderSearchResults();
+});
+searchInput.addEventListener("keydown",function(e){
+  if(e.key==="Enter"){
+    e.preventDefault();
+    var first=searchResultsEl.querySelector("button[data-search-row]");
+    if(first) first.click();
+  } else if(e.key==="Escape" && searchQuery){
+    clearSearch();
+  }
+});
+clearSearchBtn.addEventListener("click",function(){
+  clearSearch();
+  searchInput.focus();
+});
+searchResultsEl.addEventListener("click",function(e){
+  var btn=e.target.closest ? e.target.closest("button[data-search-row]") : null;
+  if(!btn) return;
+  var rowNum=Number(btn.getAttribute("data-search-row"));
+  var rec=null;
+  rowsData.forEach(function(r){ if(Number(r.row)===rowNum) rec=r; });
+  if(!rec) return;
+  activeSeg=rec.segment;
+  highlightRow=rowNum;
+  render();
+  var target=document.querySelector(".well.highlight");
+  if(target) target.scrollIntoView({ behavior:"smooth", block:"center" });
+});
 
 /* ---------- 即時同步 ---------- */
 var syncBadge=document.getElementById("syncBadge");
