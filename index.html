@@ -163,6 +163,14 @@ body.admin .well-actions{display:flex}
 .field input,.field select{width:100%;min-height:46px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);
   background:var(--surface2);font-size:16px;outline:none}
 .field input:focus,.field select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+/* 數字欄＋正負號切換：手機數字鍵盤沒有負號鍵，靠欄位旁的 +/− 鈕切換 */
+.num-wrap{display:flex;gap:6px;align-items:stretch}
+.num-wrap input{flex:1 1 auto;min-width:0}
+.sign-btn{flex:0 0 auto;min-width:48px;min-height:46px;padding:0 10px;border-radius:10px;
+  border:1px solid var(--teal);background:var(--teal-soft);color:var(--teal);
+  font-weight:800;font-size:16px;line-height:1}
+.sign-btn:active{background:var(--teal);color:#fff}
+@media (prefers-color-scheme:dark){.sign-btn:active{color:#06222a}}
 .login-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .login-row .field{flex:1 1 220px}
 .editor-title{font-size:16px;font-weight:800;margin:0 0 12px}
@@ -186,9 +194,14 @@ body.admin .well-actions{display:flex}
 
 /* 試算表直接紀錄 */
 .sheet-panel{padding:18px 14px}
+@media(min-width:981px){
+  /* 數字欄多了 +/− 鈕，桌機讓試算表區比內文寬，才不會擠壓欄位 */
+  .sheet-panel{width:min(1240px,calc(100vw - 32px));margin-left:50%;transform:translateX(-50%);position:relative}
+}
 .sheet-panel h2 .num{color:var(--teal)}
 .sheet-head,.sheet-row{display:grid;gap:6px;align-items:end;
-  grid-template-columns:1.3fr .72fr .72fr .82fr .82fr .88fr .95fr .88fr .95fr .78fr 96px}
+  grid-template-columns:1.15fr .92fr .92fr .68fr .62fr 1fr 1fr .95fr .78fr .72fr 88px}
+.sheet-cell .sign-btn{min-width:34px;min-height:40px;padding:0 5px;border-radius:8px;font-size:14px}
 .sheet-head{font-size:12px;color:var(--muted);font-weight:700;padding:0 2px 6px;line-height:1.3}
 .sheet-row{border-top:1px solid var(--line);padding:8px 2px}
 .sheet-cell label{display:none}
@@ -209,12 +222,13 @@ body.admin .well-actions{display:flex}
 .sheet-actions button.danger{color:var(--warn)}
 .sheet-actions button.danger.confirm{background:var(--warn);border-color:var(--warn);color:#fff}
 .sheet-empty{padding:18px 8px;color:var(--muted);text-align:center;font-size:14.5px}
-@media(max-width:700px){
+@media(max-width:980px){
   .sheet-head{display:none}
   .sheet-row{grid-template-columns:1fr 1fr;gap:10px;padding:14px 2px}
   .sheet-cell label{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:4px}
   .sheet-cell.wide,.sheet-actions{grid-column:span 2}
   .sheet-cell input,.sheet-cell select{font-size:16px;padding:8px 10px}
+  .sheet-cell .sign-btn{min-width:48px;min-height:44px;font-size:16px}
   .sheet-actions button{min-height:44px;font-size:15px}
 }
 footer{margin-top:28px;color:var(--muted);font-size:13.5px;text-align:center;line-height:1.7}
@@ -348,7 +362,7 @@ body.print-open{overflow:hidden}
 
   <section class="panel sheet-panel" id="sheetPanel" aria-label="試算表直接紀錄">
     <h2>試算表直接紀錄 <span class="num" id="sheetSegName"></span></h2>
-    <p class="hint">目前段別的資料表。管理員登入後直接改格子、按該列「儲存」，就會寫回 Google 試算表並同步給所有人；實際管底 EL 與偏差會自動計算。推管長度與管徑存在試算表的「推管長度m」「管徑mm」欄位，改任一列整段一起更新，段別欄位保持純段別。</p>
+    <p class="hint">目前段別的資料表。管理員登入後直接改格子、按該列「儲存」，就會寫回 Google 試算表並同步給所有人；實際管底 EL 與偏差會自動計算。推管長度與管徑存在試算表的「推管長度m」「管徑mm」欄位，改任一列整段一起更新，段別欄位保持純段別。數字欄旁的「+/−」按鈕可切換正負號（手機數字鍵盤沒有負號鍵，先按 +/− 再打數字也可以）。</p>
     <div class="actions" style="margin:0 0 12px">
       <button class="btn primary hidden" id="addRowBtn" type="button">＋ 新增一列</button>
       <button class="btn hidden" id="discardSheetBtn" type="button">捨棄未儲存修改</button>
@@ -383,15 +397,15 @@ body.print-open{overflow:hidden}
           <div class="field"><label for="fWell">井號</label>
             <input id="fWell" class="num" type="text" placeholder="例如 AE509" autocomplete="off"></div>
           <div class="field"><label for="fTop">套管頂 EL（m）</label>
-            <input id="fTop" class="num" type="number" step="0.001" inputmode="decimal" placeholder="3.661"></div>
+            <div class="num-wrap"><input id="fTop" class="num" type="text" inputmode="decimal" autocomplete="off" data-signed="1" placeholder="3.661"><button type="button" class="sign-btn" data-sign-for="fTop" aria-label="切換套管頂 EL 正負號" title="切換正負號">+/−</button></div></div>
           <div class="field"><label for="fDesign">設計管底 EL（m）</label>
-            <input id="fDesign" class="num" type="number" step="0.001" inputmode="decimal" placeholder="-0.650"></div>
+            <div class="num-wrap"><input id="fDesign" class="num" type="text" inputmode="decimal" autocomplete="off" data-signed="1" placeholder="-0.650"><button type="button" class="sign-btn" data-sign-for="fDesign" aria-label="切換設計管底 EL 正負號" title="切換正負號">+/−</button></div></div>
           <div class="field"><label for="fDepth">實際深度（m）</label>
-            <input id="fDepth" class="num" type="number" step="0.001" inputmode="decimal" placeholder="4.320"></div>
+            <div class="num-wrap"><input id="fDepth" class="num" type="text" inputmode="decimal" autocomplete="off" data-signed="1" placeholder="4.320"><button type="button" class="sign-btn" data-sign-for="fDepth" aria-label="切換實際深度正負號" title="切換正負號">+/−</button></div></div>
           <div class="field"><label for="fLength">推管長度（m）</label>
-            <input id="fLength" class="num" type="number" step="0.1" min="0" inputmode="decimal" placeholder="53.5"></div>
+            <div class="num-wrap"><input id="fLength" class="num" type="text" inputmode="decimal" autocomplete="off" data-signed="1" placeholder="53.5"><button type="button" class="sign-btn" data-sign-for="fLength" aria-label="切換推管長度正負號" title="切換正負號">+/−</button></div></div>
           <div class="field"><label for="fDiameter">管徑（mm）</label>
-            <input id="fDiameter" class="num" type="number" step="1" min="0" inputmode="decimal" placeholder="300"></div>
+            <div class="num-wrap"><input id="fDiameter" class="num" type="text" inputmode="decimal" autocomplete="off" data-signed="1" placeholder="300"><button type="button" class="sign-btn" data-sign-for="fDiameter" aria-label="切換管徑正負號" title="切換正負號">+/−</button></div></div>
         </div>
         <div class="actions">
           <button class="btn primary" id="saveBtn" type="submit">新增</button>
@@ -400,7 +414,7 @@ body.print-open{overflow:hidden}
           <button class="btn" id="logoutBtn" type="button">登出</button>
         </div>
       </form>
-      <p class="hint" style="margin:12px 0 0">要修改或刪除既有的井，也可以點該口井卡片上的「編輯」或「刪除」，或直接在上方試算表改格子。存檔會直接寫回 Google 試算表；推管長度與管徑會存進試算表的「推管長度m」「管徑mm」欄位，在試算表紀錄區或這裡改都可以，改一處整段同步。</p>
+      <p class="hint" style="margin:12px 0 0">數字欄旁的「+/−」按鈕可切換正負號，負的 EL 先按 +/− 再打數字即可。要修改或刪除既有的井，也可以點該口井卡片上的「編輯」或「刪除」，或直接在上方試算表改格子。存檔會直接寫回 Google 試算表；推管長度與管徑會存進試算表的「推管長度m」「管徑mm」欄位，在試算表紀錄區或這裡改都可以，改一處整段同步。</p>
     </div>
 
     <div class="toast" id="adminMsg" role="status" aria-live="polite"></div>
@@ -410,9 +424,9 @@ body.print-open{overflow:hidden}
     <h2>高程計算器</h2>
     <p class="hint">填套管頂 EL、設計管底 EL、實際深度，立刻算出設計深度、實際管底 EL 和偏差。只在這支手機上算，重新整理就清空，不會保存。</p>
     <div class="calc-grid">
-      <div class="field"><label for="cTop">套管頂 EL（m）</label><input id="cTop" class="num" type="number" step="0.001" inputmode="decimal" value="3.661"></div>
-      <div class="field"><label for="cDesign">設計管底 EL（m）</label><input id="cDesign" class="num" type="number" step="0.001" inputmode="decimal" value="-0.650"></div>
-      <div class="field"><label for="cDepth">實際深度（m）</label><input id="cDepth" class="num" type="number" step="0.001" inputmode="decimal" value="4.320"></div>
+      <div class="field"><label for="cTop">套管頂 EL（m）</label><div class="num-wrap"><input id="cTop" class="num" type="text" inputmode="decimal" autocomplete="off" data-signed="1" value="3.661"><button type="button" class="sign-btn" data-sign-for="cTop" aria-label="切換套管頂 EL 正負號" title="切換正負號">+/−</button></div></div>
+      <div class="field"><label for="cDesign">設計管底 EL（m）</label><div class="num-wrap"><input id="cDesign" class="num" type="text" inputmode="decimal" autocomplete="off" data-signed="1" value="-0.650"><button type="button" class="sign-btn" data-sign-for="cDesign" aria-label="切換設計管底 EL 正負號" title="切換正負號">+/−</button></div></div>
+      <div class="field"><label for="cDepth">實際深度（m）</label><div class="num-wrap"><input id="cDepth" class="num" type="text" inputmode="decimal" autocomplete="off" data-signed="1" value="4.320"><button type="button" class="sign-btn" data-sign-for="cDepth" aria-label="切換實際深度正負號" title="切換正負號">+/−</button></div></div>
     </div>
     <div class="calc-out num">
       <div class="out"><div class="k">設計深度</div><div class="v" id="oDesignDepth">—</div></div>
@@ -969,6 +983,57 @@ document.addEventListener("visibilitychange",function(){
   if(!document.hidden && Date.now()-lastFetchAt>30000) fetchData(false);
 });
 
+/* ---------- 數字欄正負號（+/− 鈕） ----------
+   手機的數字鍵盤（inputmode="decimal"）只有數字和小數點、沒有負號鍵，
+   所以每個數字欄旁邊放一顆 +/− 鈕切換正負；欄位用 type="text" 才能
+   在還沒打數字時先保留開頭的「-」。 */
+function normalizeSignedValue(v){
+  v=String(v == null ? "" : v)
+    .replace(/[０-９]/g,function(c){ return String.fromCharCode(c.charCodeAt(0)-0xfee0); })
+    .replace(/．/g,".")
+    .replace(/[−–—]/g,"-")
+    .replace(/[^0-9.+\-]/g,"");
+  var sign="";
+  if(v.charAt(0)==="-" || v.charAt(0)==="+"){ sign=v.charAt(0); v=v.slice(1); }
+  v=v.replace(/[+\-]/g,"");
+  var dot=v.indexOf(".");
+  if(dot!==-1) v=v.slice(0,dot+1)+v.slice(dot+1).replace(/\./g,"");
+  return sign+v;
+}
+document.addEventListener("input",function(e){
+  var el=e.target;
+  if(!el || !el.getAttribute || el.getAttribute("data-signed")!=="1") return;
+  var clean=normalizeSignedValue(el.value);
+  if(clean!==el.value){
+    var pos=el.selectionStart, delta=clean.length-el.value.length;
+    el.value=clean;
+    try{ el.setSelectionRange(Math.max(0,pos+delta),Math.max(0,pos+delta)); }catch(err){}
+  }
+},true);
+function toggleSign(input){
+  if(!input) return;
+  var v=normalizeSignedValue(input.value);
+  if(v.charAt(0)==="-") v=v.slice(1);
+  else if(v.charAt(0)==="+") v="-"+v.slice(1);
+  else v="-"+v;
+  input.value=v;
+  input.dispatchEvent(new Event("input",{ bubbles:true }));
+  input.dispatchEvent(new Event("change",{ bubbles:true }));
+  input.focus();
+  try{ input.setSelectionRange(input.value.length,input.value.length); }catch(err){}
+}
+document.addEventListener("click",function(e){
+  var btn=e.target.closest ? e.target.closest("button.sign-btn") : null;
+  if(!btn) return;
+  var input=null, forId=btn.getAttribute("data-sign-for");
+  if(forId) input=document.getElementById(forId);
+  if(!input){
+    var wrap=btn.closest(".num-wrap");
+    if(wrap) input=wrap.querySelector("input");
+  }
+  toggleSign(input);
+});
+
 /* ---------- 試算表直接紀錄 ---------- */
 var sheetGridEl=document.getElementById("sheetGrid");
 var sheetMsgEl=document.getElementById("sheetMsg");
@@ -1041,11 +1106,17 @@ function sheetRowHtml(r, isNew){
         +'</select>');
     }
     var numeric=["length","diameter","casingTop","designBottom","actualDepth"].indexOf(field)!==-1;
+    if(numeric){
+      /* type=text + inputmode=decimal：手機跳數字鍵盤，且欄位能保留開頭的負號，
+         負號由旁邊的 +/− 鈕切換（數字鍵盤本身沒有負號鍵） */
+      return sheetCellHtml(field,label,
+        '<div class="num-wrap"><input class="num" data-field="'+field+'" aria-label="'+esc(label)
+        +'" value="'+esc(v[field])+'" type="text" inputmode="decimal" autocomplete="off" data-signed="1">'
+        +'<button type="button" class="sign-btn" data-sign-toggle="1" aria-label="切換'+esc(label)+'正負號" title="切換正負號">+/−</button></div>');
+    }
     return sheetCellHtml(field,label,
       '<input class="num" data-field="'+field+'" aria-label="'+esc(label)+'" value="'+esc(v[field])+'"'
-      +(numeric?' type="number" step="'+(field==="diameter"?"1":field==="length"?"0.1":"0.001")+'" inputmode="decimal"'
-               :' type="text" autocomplete="off"')
-      +'>', field==="segment");
+      +' type="text" autocomplete="off">', field==="segment");
   }).join("");
   return '<div class="sheet-row num'+(isNew?" dirty":"")+'"'
     +(r?' data-row="'+r.row+'"':"")+(isNew?' data-new="1"':"")+'>'+cells+'</div>';
@@ -1100,6 +1171,7 @@ sheetGridEl.addEventListener("change",function(e){
 });
 sheetGridEl.addEventListener("keydown",function(e){
   if(e.key!=="Enter") return;
+  if(e.target.closest && e.target.closest("button")) return; /* +/− 等按鈕的 Enter 交給按鈕本身 */
   var rowEl=e.target.closest ? e.target.closest(".sheet-row") : null;
   if(!rowEl) return;
   e.preventDefault();
